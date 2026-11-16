@@ -27,7 +27,9 @@ Manifest URL: `https://github.com/usedtp/dark-vision-check/releases/latest/downl
 
 ## Rules it applies
 
-"Dark" means: the token's spot has no light on it and the scene's global illumination is off.
+"Dark" means all of these: the darkness level at the token's spot is above the daylight setting (default 0.25), no light reaches the spot, and Global Illumination is off.
+
+At or below the daylight setting everyone can see, so nobody is prompted. If such a scene has Global Illumination off, Foundry still shows players black where no light reaches. The GM report says so and has a button to turn Global Illumination on.
 
 **Species Darkvision (2024 PHB)**
 
@@ -112,6 +114,7 @@ The dnd5e 6.1.0 Darkvision spell ships with an effect that gives 120 ft. The 202
 | Tokens to check | Player characters plus anything a player owns | PCs only / plus owned / every token |
 | Check when a scene goes dark | on | |
 | Check when a token moves | on | |
+| Daylight at or below darkness | 0.25 | 0 to 1 |
 | When a character is set up wrong | Fix it and report what changed | fix / report with a Fix button / report only |
 | Light sources use fuel and burn out | off | |
 | DM override gives | One token: Darkvision out to the range | range / whole scene sight for one token / everyone on the scene |
@@ -127,7 +130,7 @@ The dnd5e 6.1.0 Darkvision spell ships with an effect that gives 120 ft. The 202
 
 ## Logs and self-test
 - Errors, warnings and actions go to `Data/usedtp-logs/dark-vision-check/` through usedtp Logger.
-- On the first load of each new version, usedtp Logger runs a self-test in a hidden pitch-dark scene: a test human cannot see and is offered a torch, the prompt card is posted, the torch lights the token (20 / 40) and the card closes, the torch goes out, Goggles of Night give Darkvision 60, the DM override works and clears, a test dwarf has 120 ft with no problems, and a wrong sheet value and switched-off token vision are found and fixed. The GM gets a whispered result.
+- On the first load of each new version, usedtp Logger runs a self-test in a hidden pitch-dark scene: a test human cannot see and is offered a torch, the same human at darkness 0 can see with no prompt, the prompt card is posted, the torch lights the token (20 / 40) and the card closes, the torch goes out, Goggles of Night give Darkvision 60, the DM override works and clears, a test dwarf has 120 ft with no problems, and a wrong sheet value and switched-off token vision are found and fixed. The GM gets a whispered result.
 
 ## API
 `game.modules.get("dark-vision-check").api`: `check(scene)`, `evaluate(token)`, `checkToken(token)`, `override(token, { mode, range })`, `clearOverride(token)`, `sceneOverride(on)`, `light(token, option)`, `extinguish(token)`, `fix(token, fix)`, `report(category)`.

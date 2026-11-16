@@ -41,6 +41,16 @@ export async function suite(t) {
     t.equal(o.extra, 20, "torch dim beyond bright");
   });
 
+  await t.step("at darkness 0 the same human can see and is not prompted", async () => {
+    const scene = humanTok.parent;
+    await scene.update({ "environment.darknessLevel": 0 });
+    await t.waitFor(() => !verdict(humanTok).dark, { timeout: 15000, message: "daylight at darkness 0" });
+    const r = verdict(humanTok);
+    t.ok(r.canSee && !r.needsPrompt, "can see, no prompt");
+    await scene.update({ "environment.darknessLevel": 1 });
+    await t.waitFor(() => verdict(humanTok).needsPrompt, { timeout: 15000, message: "dark again at darkness 1" });
+  });
+
   await t.step("the prompt card is whispered to the GM with every button", async () => {
     await runToken(humanTok, { manual: true });
     const msg = await t.waitFor(() => findPrompt(humanTok.uuid), { message: "prompt card" });

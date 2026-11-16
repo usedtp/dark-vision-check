@@ -8,7 +8,7 @@ const fakeLogger = {
   async guard(label, fn) { try { return await fn(); } catch (err) { this.error(`${label} failed`, err); return undefined; } },
   openReport() {}
 };
-const settings = { "dark-vision-check": { scope: "all", fixMode: "auto", lightUpkeep: false, overrideMode: "range", overrideRange: 60, tremorCounts: false, notifyPlayers: true }, dnd5e: { senseVisionSync: true } };
+const settings = { "dark-vision-check": { daylightBelow: 0.25, scope: "all", fixMode: "auto", lightUpkeep: false, overrideMode: "range", overrideRange: 60, tremorCounts: false, notifyPlayers: true }, dnd5e: { senseVisionSync: true } };
 const setPath = (obj, path, value) => { const k = path.split("."); let o = obj; while (k.length > 1) { const p = k.shift(); o = (o[p] ??= {}); } o[k[0]] = value; };
 const merge = (obj, changes) => { for (const [k, v] of Object.entries(changes)) setPath(obj, k, v); };
 const messages = [];
@@ -158,6 +158,28 @@ let n = 0;
   assert.ok(err, "the failure reached usedtp Logger");
   assert.equal(err[2].message, "boom");
   n += 6;
+}
+
+// Daylight: at darkness 0 a human with nothing can see and is not prompted, whatever Global Illumination says.
+{
+  const { sceneUnlit } = await import("../scripts/snapshot.mjs");
+  const token = makeToken();
+  token.uuid = "Scene.s.Token.day";
+  token.parent.environment.darknessLevel = 0;
+  token.parent.tokenVision = true;
+  const r = checkToken(token).result;
+  assert.equal(r.dark, false, "darkness 0 is daylight");
+  assert.equal(r.canSee, true);
+  assert.equal(r.needsPrompt, false);
+  await runToken(token);
+  assert.equal(findPrompt(token.uuid), null, "no prompt in daylight");
+  assert.equal(sceneUnlit(token.parent), true, "daylight scene with Global Illumination off is noted for the GM");
+  token.parent.environment.darknessLevel = 0.25;
+  assert.equal(checkToken(token).result.dark, false, "at the threshold is still daylight");
+  token.parent.environment.darknessLevel = 0.3;
+  assert.equal(checkToken(token).result.needsPrompt, true, "above the threshold is dark");
+  assert.equal(sceneUnlit(token.parent), false);
+  n += 8;
 }
 
 console.log(`actions: ${n} checks passed`);

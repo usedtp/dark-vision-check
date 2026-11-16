@@ -60,9 +60,18 @@ export function environment(tokenDoc) {
   }
   const gl = env.globalLight ?? {};
   const globalLit = !!gl.enabled && darkness >= (gl.darkness?.min ?? 0) && darkness <= (gl.darkness?.max ?? 1);
+  // Daylight: at a low darkness level anyone can see by the rules, whatever the scene's lighting setup is.
+  const daylight = darkness <= (Number(cfg.daylightBelow) || 0);
   const ownLight = (Number(tokenDoc.light?.dim) || 0) > 0 || (Number(tokenDoc.light?.bright) || 0) > 0;
-  const lit = globalLit || inLight === true || ownLight;
-  return { dark: !lit, lit, darkness, globalLit, inLight, ownLight, known: onCanvas };
+  const lit = globalLit || daylight || inLight === true || ownLight;
+  return { dark: !lit, lit, darkness, globalLit, daylight, inLight, ownLight, known: onCanvas };
+}
+
+/** A daylight scene with Global Illumination off: by the rules everyone sees, but Foundry shows players black. */
+export function sceneUnlit(scene) {
+  const env = scene?.environment ?? {};
+  const darkness = Number(env.darknessLevel) || 0;
+  return darkness <= (Number(cfg.daylightBelow) || 0) && !env.globalLight?.enabled && !!scene?.tokenVision;
 }
 
 export function snapshot(tokenDoc) {

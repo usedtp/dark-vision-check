@@ -12,6 +12,7 @@ export function registerSettings() {
   reg("scope", { type: String, default: "owned", choices: choices("scope", ["pc", "owned", "all"]) });
   reg("autoScene", { type: Boolean, default: true });
   reg("autoMove", { type: Boolean, default: true });
+  reg("daylightBelow", { type: Number, default: 0.25, range: { min: 0, max: 1, step: 0.05 } });
   reg("fixMode", { type: String, default: "auto", choices: choices("fixMode", ["auto", "button", "report"]) });
   reg("lightUpkeep", { type: Boolean, default: false });
   reg("overrideMode", { type: String, default: "range", choices: choices("overrideMode", ["range", "full", "scene"]) });

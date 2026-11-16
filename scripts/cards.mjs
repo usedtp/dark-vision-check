@@ -79,7 +79,7 @@ function statusText(row) {
 }
 
 /** The GM's report: one line per token, its problems, and the buttons to fix or override. */
-export async function postReport(scene, rows, { sceneOverride = false } = {}) {
+export async function postReport(scene, rows, { sceneOverride = false, unlit = false } = {}) {
   const mode = cfg.fixMode;
   const body = rows.map((row, i) => {
     const r = row.result;
@@ -103,6 +103,7 @@ export async function postReport(scene, rows, { sceneOverride = false } = {}) {
   const content = `<div class="dvc-card dvc-reportcard">
     <h3><i class="fa-solid fa-eye-low-vision"></i> ${esc(L("report.title", { scene: scene.name }))}</h3>
     ${sceneOverride ? `<p class="dvc-note">${esc(L("report.sceneOverrideOn"))}</p>` : ""}
+    ${unlit ? `<p class="dvc-scene">${esc(L("report.sceneUnlit"))} ${btn("fix-scene", L("card.fixScene"), { icon: "fa-solid fa-sun" })}</p>` : ""}
     ${rows.length ? `<table><thead><tr><th>${esc(L("report.token"))}</th><th>${esc(L("report.senses"))}</th><th>${esc(L("report.here"))}</th><th>${esc(L("report.status"))}</th></tr></thead><tbody>${body}</tbody></table>` : `<p>${esc(L("report.none"))}</p>`}
     <div class="dvc-buttons">
       ${anyFix ? btn("fix-all", L("card.fixAll"), { icon: "fa-solid fa-screwdriver-wrench" }) : ""}
@@ -147,6 +148,7 @@ export function registerCards(handlers) {
           if (action === "clear-override") return handlers.clearOverride(tokenDoc, message);
           if (action === "recheck") return handlers.recheck(tokenDoc, message);
           if (action === "scene-override") return handlers.sceneOverride(game.scenes.get(flagOf(message, "sceneId")), message);
+          if (action === "fix-scene") return handlers.fixScene(game.scenes.get(flagOf(message, "sceneId")), message);
           if (action === "fix-all") return handlers.fixAll(game.scenes.get(flagOf(message, "sceneId")), flagOf(message, "rows") ?? [], message);
           if (action === "fix") {
             const [i, j] = String(idx).split(".").map(Number);

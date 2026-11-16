@@ -49,6 +49,10 @@
       "notifyPlayers": {
         "name": "Send the prompt to the player",
         "hint": "On: the token's owner and the GM both get the card. Off: only the GM gets it."
+      },
+      "daylightBelow": {
+        "name": "Daylight at or below darkness",
+        "hint": "A spot at or below this darkness level counts as daylight: everyone can see and nobody is prompted. 0 is full day, 1 is full night. Default 0.25."
       }
     },
     "sense": {
@@ -59,7 +63,7 @@
     },
     "card": {
       "cannotSee": "{name} cannot see in the dark",
-      "why": "This spot is in Darkness and the sheet shows no Darkvision, Blindsight or Truesight.",
+      "why": "This spot is dark and the sheet shows no Darkvision, Blindsight or Truesight.",
       "nothing": "Nothing on the sheet gives light or Darkvision. Stand in an ally's light, or the DM can let you see.",
       "overrideRange": "DM: give Darkvision {range} ft",
       "overrideFull": "DM: let this token see",
@@ -74,7 +78,8 @@
       "error": "Error",
       "unclear": "Unexpected",
       "burnedOut": "{name}: the {item} has burned out.",
-      "tremor": "Tremorsense {range} ft still outlines creatures touching the ground. It is not sight and shows no map."
+      "tremor": "Tremorsense {range} ft still outlines creatures touching the ground. It is not sight and shows no map.",
+      "fixScene": "Turn on Global Illumination"
     },
     "opt": {
       "radius": "bright {bright} ft, dim {extra} ft more",
@@ -143,7 +148,8 @@
       "tremorOnly": "Tremorsense {range} ft outlines creatures touching the ground. It is not sight, so the token is prompted for light.",
       "sceneOverrideOn": "Scene override is on: everyone sees, no prompts.",
       "blindTremor": "Cannot see (Tremorsense only)",
-      "tremorCounts": "Tremorsense {range} ft only. Counted as able to see because the setting is on."
+      "tremorCounts": "Tremorsense {range} ft only. Counted as able to see because the setting is on.",
+      "sceneUnlit": "This scene is in daylight, so nobody is prompted. Global Illumination is off, so Foundry still shows players black where no light reaches."
     }
   }
 }

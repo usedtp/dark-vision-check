@@ -1,7 +1,7 @@
 import { MODULE_ID, cfg } from "./settings.mjs";
 import { log } from "./diag.mjs";
 import { evaluate, signature } from "./rules.mjs";
-import { snapshot, inScope, FLAG_LIT } from "./snapshot.mjs";
+import { snapshot, inScope, sceneUnlit, FLAG_LIT } from "./snapshot.mjs";
 import { applyFix, doOption, extinguish, setOverride, clearOverride, hasOverride, setSceneOverride, sceneOverridden } from "./actions.mjs";
 import { L, postPrompt, postReport, postNote, findPrompt, registerCards } from "./cards.mjs";
 
@@ -60,14 +60,15 @@ async function process(scene, tokenDocs, { manual = false, whole = true } = {}) 
   for (const row of rows) await syncPrompt(row);
 
   const anyFixed = rows.some(r => r.fixed.length);
-  const overridden = { sceneOverride: sceneOverridden(scene) };
+  const unlit = sceneUnlit(scene);
+  const overridden = { sceneOverride: sceneOverridden(scene), unlit };
   if (!whole) {
     // One token moved or changed: only a fix is worth a report.
     if (anyFixed) await postReport(scene, sceneRows(scene, rows[0]), overridden);
     return rows;
   }
-  const sig = JSON.stringify(rows.map(r => [r.tokenDoc.id, r.result.problems.map(p => p.code), r.result.needsPrompt]));
-  const news = rows.some(r => r.result.problems.length || r.result.needsPrompt) && lastReport.get(scene.id) !== sig;
+  const sig = JSON.stringify([unlit, rows.map(r => [r.tokenDoc.id, r.result.problems.map(p => p.code), r.result.needsPrompt])]);
+  const news = ((unlit && rows.length) || rows.some(r => r.result.problems.length || r.result.needsPrompt)) && lastReport.get(scene.id) !== sig;
   if (manual || anyFixed || news) await postReport(scene, rows, overridden);
   lastReport.set(scene.id, sig);
   return rows;
@@ -174,6 +175,12 @@ export function registerChecks() {
       return runScene(scene, { manual: true });
     },
     recheck: async (tokenDoc, message) => runScene(tokenDoc?.parent ?? game.scenes.get(message.getFlag(MODULE_ID, "sceneId")) ?? canvas.scene, { manual: true }),
+    fixScene: async scene => {
+      if (!scene) throw new Error("this report is out of date");
+      await scene.update({ "environment.globalLight.enabled": true });
+      log().info("global illumination on", { scene: scene.name });
+      return runScene(scene, { manual: true });
+    },
     fix: async (tokenDoc, fix) => {
       if (!tokenDoc || !fix) throw new Error("this report is out of date");
       ui.notifications.info(await applyFix(tokenDoc, fix));
