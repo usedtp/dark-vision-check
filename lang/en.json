@@ -1,0 +1,149 @@
+{
+  "DVC": {
+    "title": "Dark Vision Check",
+    "control": {
+      "check": "Check who can see in the dark"
+    },
+    "settings": {
+      "scope": {
+        "name": "Tokens to check",
+        "hint": "Which tokens the check covers.",
+        "pc": "Player characters only",
+        "owned": "Player characters plus anything a player owns (sidekicks, pets)",
+        "all": "Every token on the scene"
+      },
+      "autoScene": {
+        "name": "Check when a scene goes dark",
+        "hint": "Runs when the GM opens a scene, a scene is activated, its lighting changes, or a token is added."
+      },
+      "autoMove": {
+        "name": "Check when a token moves",
+        "hint": "Checks a token each time it moves, so stepping out of the light prompts the player."
+      },
+      "fixMode": {
+        "name": "When a character is set up wrong",
+        "hint": "Wrong means: the species gives Darkvision but the sheet or token does not show it, token vision is off, or a detection mode is missing.",
+        "auto": "Fix it and report what changed",
+        "button": "Report it with a Fix button",
+        "report": "Report only"
+      },
+      "lightUpkeep": {
+        "name": "Light sources use fuel and burn out",
+        "hint": "On: a Torch or Candle is used up and burns 1 hour, a Lamp or Lantern uses one flask of Oil and burns 6 hours of game time (2024 PHB). Off: lighting costs nothing and lasts until put out."
+      },
+      "overrideMode": {
+        "name": "DM override gives",
+        "hint": "What the Override button does.",
+        "range": "One token: Darkvision out to the range below",
+        "full": "One token: sees the whole scene",
+        "scene": "Whole scene: everyone sees, no checks or prompts"
+      },
+      "overrideRange": {
+        "name": "DM override range",
+        "hint": "Darkvision range in feet for the per-token override (default 60)."
+      },
+      "tremorCounts": {
+        "name": "Tremorsense counts as able to see",
+        "hint": "Off (default): a token with only Tremorsense is still prompted for light. Tremorsense is not sight: it outlines creatures touching the ground within its range and shows no map. On: such a token is not prompted."
+      },
+      "notifyPlayers": {
+        "name": "Send the prompt to the player",
+        "hint": "On: the token's owner and the GM both get the card. Off: only the GM gets it."
+      }
+    },
+    "sense": {
+      "darkvision": "Darkvision",
+      "blindsight": "Blindsight",
+      "tremorsense": "Tremorsense",
+      "truesight": "Truesight"
+    },
+    "card": {
+      "cannotSee": "{name} cannot see in the dark",
+      "why": "This spot is in Darkness and the sheet shows no Darkvision, Blindsight or Truesight.",
+      "nothing": "Nothing on the sheet gives light or Darkvision. Stand in an ally's light, or the DM can let you see.",
+      "overrideRange": "DM: give Darkvision {range} ft",
+      "overrideFull": "DM: let this token see",
+      "overrideScene": "DM: everyone on this scene sees",
+      "clearOverride": "Remove override",
+      "sceneOn": "Everyone sees on this scene",
+      "sceneOff": "End scene override",
+      "recheck": "Check again",
+      "fix": "Fix",
+      "fixAll": "Fix all",
+      "problem": "Something wrong?",
+      "error": "Error",
+      "unclear": "Unexpected",
+      "burnedOut": "{name}: the {item} has burned out.",
+      "tremor": "Tremorsense {range} ft still outlines creatures touching the ground. It is not sight and shows no map."
+    },
+    "opt": {
+      "radius": "bright {bright} ft, dim {extra} ft more",
+      "lightItem": "Light {item} ({light})",
+      "castLight": "Cast {item} ({light})",
+      "castSense": "Cast {item} (Darkvision {range} ft)",
+      "scrollLight": "Read {item} ({light})",
+      "scrollSense": "Read {item} (Darkvision {range} ft)",
+      "equip": "Put on {item} ({senses} ft)",
+      "attune": "Attune to {item} ({senses} ft)",
+      "enable": "Switch on {item} ({senses} ft)"
+    },
+    "blocked": {
+      "attunement-full": "{item} needs attunement and every attunement slot is in use.",
+      "needs-attunement": "{item} needs attunement first.",
+      "none-left": "No {item} left.",
+      "no-oil": "{item} needs a flask of Oil.",
+      "not-prepared": "{item} is not prepared."
+    },
+    "warn": {
+      "gmOnly": "Dark Vision Check runs in the active GM's browser.",
+      "notOwner": "You do not own {name}.",
+      "noOil": "{item} needs a flask of Oil.",
+      "noneLeft": "No {item} left."
+    },
+    "override": {
+      "effectName": "DM Vision Override"
+    },
+    "problem": {
+      "no-species": "No species on the sheet, so nothing to check Darkvision against.",
+      "species-item-wrong": "{species} item gives Darkvision {has} ft. The 2024 PHB says {want} ft.",
+      "actor-below-species": "Sheet shows Darkvision {has} ft. {species} should have {want} ft.",
+      "item-no-effect": "{item} has no effect that grants its sense.",
+      "spell-effect-low": "Darkvision spell effect gives {has} ft. The 2024 PHB says {want} ft.",
+      "sync-off": "The dnd5e setting that copies senses to tokens is off.",
+      "sight-disabled": "Token vision is switched off.",
+      "token-range-low": "Token sees {has} ft. The sheet gives {want} ft.",
+      "detection-missing": "Token is missing {sense} detection ({has} of {want} ft)."
+    },
+    "fixed": {
+      "sync": "Turned on the dnd5e setting that copies senses to tokens.",
+      "species": "Set {item} Darkvision to {value} ft.",
+      "actorSense": "Cleared the stored {sense} value so the species applies.",
+      "sightOn": "Switched token vision on.",
+      "sightRange": "Set token sight to {range} ft.",
+      "detection": "Added {mode} detection out to {range} ft.",
+      "itemEffect": "Added the sense effect to {item}.",
+      "effectValue": "Set {name} to {value} ft."
+    },
+    "report": {
+      "title": "Dark vision: {scene}",
+      "token": "Token",
+      "senses": "Sees by",
+      "here": "Here",
+      "status": "Status",
+      "none": "No tokens to check on this scene.",
+      "noSense": "Normal sight only",
+      "noSpecies": "No species",
+      "dark": "Dark",
+      "lit": "Lit",
+      "envUnknown": "Not on your canvas",
+      "ok": "Can see",
+      "okLit": "Can see while lit",
+      "blind": "Cannot see",
+      "overridden": "DM override",
+      "tremorOnly": "Tremorsense {range} ft outlines creatures touching the ground. It is not sight, so the token is prompted for light.",
+      "sceneOverrideOn": "Scene override is on: everyone sees, no prompts.",
+      "blindTremor": "Cannot see (Tremorsense only)",
+      "tremorCounts": "Tremorsense {range} ft only. Counted as able to see because the setting is on."
+    }
+  }
+}

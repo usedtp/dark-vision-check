@@ -1,0 +1,196 @@
+import { MODULE_ID, cfg } from "./settings.mjs";
+import { log } from "./diag.mjs";
+import { evaluate, signature } from "./rules.mjs";
+import { snapshot, inScope, FLAG_LIT } from "./snapshot.mjs";
+import { applyFix, doOption, extinguish, setOverride, clearOverride, hasOverride, setSceneOverride, sceneOverridden } from "./actions.mjs";
+import { L, postPrompt, postReport, postNote, findPrompt, registerCards } from "./cards.mjs";
+
+/* Runs the check and reacts to the triggers. Everything here runs in the active GM's browser. */
+
+export const isActiveGM = () => !!game.user?.isGM && game.users?.activeGM?.id === game.user.id;
+
+const tried = new Set();          // auto-fixes already attempted this session: "tokenUuid:code"
+const lastReport = new Map();     // sceneId -> signature of the last automatic report
+const timers = new Map();
+
+export function checkToken(tokenDoc) {
+  const snap = snapshot(tokenDoc);
+  const result = evaluate(snap, { tremorCounts: cfg.tremorCounts, upkeep: cfg.lightUpkeep });
+  return { tokenDoc, snap, result, fixed: [] };
+}
+
+async function autoFix(row) {
+  let changed = false;
+  for (const p of row.result.problems) {
+    if (!p.fix) continue;
+    const key = `${row.tokenDoc.uuid}:${p.code}:${JSON.stringify(p.fix)}`;
+    if (tried.has(key)) continue;
+    tried.add(key);
+    try {
+      row.fixed.push(await applyFix(row.tokenDoc, p.fix));
+      changed = true;
+    } catch (err) {
+      log().error(`auto-fix ${p.code} failed`, err, { token: row.tokenDoc.name, fix: p.fix });
+    }
+  }
+  if (!changed) return row;
+  const again = checkToken(row.tokenDoc);
+  again.fixed = row.fixed;
+  log().info("auto-fixed", { token: row.tokenDoc.name, fixed: row.fixed, left: again.result.problems.map(p => p.code) });
+  return again;
+}
+
+async function syncPrompt(row) {
+  const { tokenDoc, result } = row;
+  const open = findPrompt(tokenDoc.uuid);
+  if (!result.needsPrompt || sceneOverridden(tokenDoc.parent)) {
+    if (open) await open.delete();
+    return;
+  }
+  const sig = signature(result);
+  if (open?.getFlag(MODULE_ID, "sig") === sig) return;
+  if (open) await open.delete();
+  await postPrompt(tokenDoc, result, sig);
+  log().info("prompt sent", { token: tokenDoc.name, options: result.options.map(o => `${o.kind}:${o.name}${o.blocked ? ` (${o.blocked})` : ""}`) });
+}
+
+async function process(scene, tokenDocs, { manual = false, whole = true } = {}) {
+  let rows = tokenDocs.filter(t => t.actor).map(checkToken);
+  if (cfg.fixMode === "auto") rows = await Promise.all(rows.map(autoFix));
+  for (const row of rows) await syncPrompt(row);
+
+  const anyFixed = rows.some(r => r.fixed.length);
+  const overridden = { sceneOverride: sceneOverridden(scene) };
+  if (!whole) {
+    // One token moved or changed: only a fix is worth a report.
+    if (anyFixed) await postReport(scene, sceneRows(scene, rows[0]), overridden);
+    return rows;
+  }
+  const sig = JSON.stringify(rows.map(r => [r.tokenDoc.id, r.result.problems.map(p => p.code), r.result.needsPrompt]));
+  const news = rows.some(r => r.result.problems.length || r.result.needsPrompt) && lastReport.get(scene.id) !== sig;
+  if (manual || anyFixed || news) await postReport(scene, rows, overridden);
+  lastReport.set(scene.id, sig);
+  return rows;
+}
+
+/** Rows for the whole scene, reusing one row that was just processed. */
+function sceneRows(scene, row) {
+  return scene.tokens.filter(t => inScope(t)).map(t => (row && t.id === row.tokenDoc.id ? row : checkToken(t)));
+}
+
+/** Check every token in scope on a scene. manual = the GM asked, so a report is always posted. */
+export async function runScene(scene = canvas?.scene, { manual = false } = {}) {
+  if (!scene) return [];
+  if (!isActiveGM()) {
+    if (manual) ui.notifications.warn(L("warn.gmOnly"));
+    return [];
+  }
+  const rows = await process(scene, scene.tokens.filter(t => inScope(t)), { manual });
+  log().debug("scene checked", { scene: scene.name, manual, tokens: rows.length, blind: rows.filter(r => r.result.needsPrompt).map(r => r.result.name) });
+  return rows;
+}
+
+export async function runToken(tokenDoc, { manual = false } = {}) {
+  if (!isActiveGM() || !tokenDoc?.parent || !tokenDoc.actor) return null;
+  if (!manual && !inScope(tokenDoc)) return null;
+  const [row] = await process(tokenDoc.parent, [tokenDoc], { whole: false });
+  return row;
+}
+
+function later(key, ms, fn) {
+  clearTimeout(timers.get(key));
+  timers.set(key, setTimeout(() => {
+    timers.delete(key);
+    log().guard(`check ${key}`, fn);
+  }, ms));
+}
+
+const sceneLater = scene => later(`scene:${scene.id}`, 800, () => runScene(scene));
+const tokenLater = tokenDoc => later(`token:${tokenDoc.uuid}`, 600, () => runToken(tokenDoc));
+
+/** Tokens of an actor that have a prompt open. Their card is refreshed when the sheet changes. */
+function promptedTokens(actor) {
+  if (!actor) return [];
+  return actor.getActiveTokens(false, true).filter(t => findPrompt(t.uuid));
+}
+
+async function burnOut() {
+  if (!cfg.lightUpkeep) return;
+  const now = game.time.worldTime;
+  for (const scene of game.scenes.filter(s => s.active || s.isView)) {
+    for (const tokenDoc of scene.tokens) {
+      const lit = tokenDoc.getFlag(MODULE_ID, FLAG_LIT);
+      if (!lit?.burn || now < (lit.litAt ?? 0) + lit.burn) continue;
+      await extinguish(tokenDoc, "burned out");
+      await postNote(tokenDoc, L("card.burnedOut", { name: tokenDoc.name, item: lit.name }));
+      tokenLater(tokenDoc);
+    }
+  }
+}
+
+export function registerChecks() {
+  const gm = fn => (...args) => { if (isActiveGM()) log().guard("trigger", () => fn(...args)); };
+
+  Hooks.on("canvasReady", gm(() => { if (cfg.autoScene && canvas.scene) sceneLater(canvas.scene); }));
+  Hooks.on("updateScene", gm((scene, changes) => {
+    if (!cfg.autoScene) return;
+    if (changes.active === true || "environment" in changes) sceneLater(scene);
+  }));
+  Hooks.on("createToken", gm(tokenDoc => { if (cfg.autoScene) tokenLater(tokenDoc); }));
+  Hooks.on("moveToken", gm(tokenDoc => { if (cfg.autoMove) tokenLater(tokenDoc); }));
+
+  // Once a prompt is open, keep it current: close it when the token can see, refresh it when the options change.
+  Hooks.on("updateToken", gm((tokenDoc, changes) => {
+    if (("light" in changes || "sight" in changes || "flags" in changes) && findPrompt(tokenDoc.uuid)) tokenLater(tokenDoc);
+  }));
+  Hooks.on("updateActor", gm(actor => promptedTokens(actor).forEach(tokenLater)));
+  for (const hook of ["createItem", "updateItem", "deleteItem"]) {
+    Hooks.on(hook, gm(item => promptedTokens(item.parent).forEach(tokenLater)));
+  }
+  for (const hook of ["createActiveEffect", "updateActiveEffect", "deleteActiveEffect"]) {
+    Hooks.on(hook, gm(effect => promptedTokens(effect.parent?.documentName === "Item" ? effect.parent.parent : effect.parent).forEach(tokenLater)));
+  }
+  Hooks.on("updateWorldTime", gm(() => burnOut()));
+
+  registerCards({
+    option: async (tokenDoc, opt) => {
+      if (!tokenDoc || !opt) throw new Error("this card is out of date");
+      if (!tokenDoc.isOwner) return ui.notifications.warn(L("warn.notOwner", { name: tokenDoc.name }));
+      const done = await doOption(tokenDoc, opt);
+      if (done && isActiveGM()) tokenLater(tokenDoc);
+      return done;
+    },
+    override: async tokenDoc => {
+      if (cfg.overrideMode === "scene") await setSceneOverride(tokenDoc.parent, true);
+      else await setOverride(tokenDoc);
+      return runScene(tokenDoc.parent, { manual: true });
+    },
+    clearOverride: async tokenDoc => {
+      await clearOverride(tokenDoc);
+      return runScene(tokenDoc.parent, { manual: true });
+    },
+    sceneOverride: async scene => {
+      await setSceneOverride(scene, !sceneOverridden(scene));
+      return runScene(scene, { manual: true });
+    },
+    recheck: async (tokenDoc, message) => runScene(tokenDoc?.parent ?? game.scenes.get(message.getFlag(MODULE_ID, "sceneId")) ?? canvas.scene, { manual: true }),
+    fix: async (tokenDoc, fix) => {
+      if (!tokenDoc || !fix) throw new Error("this report is out of date");
+      ui.notifications.info(await applyFix(tokenDoc, fix));
+      return runScene(tokenDoc.parent, { manual: true });
+    },
+    fixAll: async (scene, rows) => {
+      for (const row of rows) {
+        const tokenDoc = await fromUuid(row.tokenUuid);
+        if (!tokenDoc) continue;
+        for (const p of row.problems) {
+          if (!p.fix) continue;
+          try { await applyFix(tokenDoc, p.fix); } catch (err) { log().error(`fix ${p.code} failed`, err, { token: tokenDoc.name }); }
+        }
+      }
+      return runScene(scene, { manual: true });
+    }
+  });
+}
+
+export { hasOverride };

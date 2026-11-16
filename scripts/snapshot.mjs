@@ -1,0 +1,109 @@
+import { MODULE_ID, cfg } from "./settings.mjs";
+import { SENSES, senseChanges } from "./rules.mjs";
+
+/* Reads Foundry documents into the plain objects rules.mjs works on. */
+
+export const FLAG_LIT = "lit";
+export const FLAG_OVERRIDE = "override";
+export const FLAG_SCENE = "sceneOverride";
+
+/** Feet to the scene's distance units. dnd5e metric scenes use 1.5 m per 5 ft. */
+export function unitScale(scene) {
+  const units = String(scene?.grid?.units ?? "ft").trim().toLowerCase();
+  return /^(m|meter|meters|metre|metres)$/.test(units) ? 0.3 : 1;
+}
+
+export function syncOn() {
+  try { return !!game.settings.get("dnd5e", "senseVisionSync"); } catch (err) { return true; }
+}
+
+function speciesOf(actor) {
+  const race = actor.system?.details?.race;
+  const item = (race && typeof race === "object" && race.system) ? race : actor.items.find(i => i.type === "race");
+  if (!item) return null;
+  return { id: item.id, name: item.name, identifier: item.system?.identifier, darkvision: item.system?.senses?.ranges?.darkvision ?? null };
+}
+
+function castable(item) {
+  if (item.type !== "spell") return undefined;
+  const sys = item.system;
+  if (!sys.level) return true;
+  if (sys.canPrepare === false) return true;
+  return (Number(sys.prepared) || 0) > 0;
+}
+
+function itemSnap(item) {
+  const sys = item.system ?? {};
+  return {
+    id: item.id, name: item.name, identifier: sys.identifier, type: item.type, subtype: sys.type?.value,
+    quantity: sys.quantity ?? 1, equipped: sys.equipped, attunement: sys.attunement, attuned: !!sys.attuned,
+    castable: castable(item),
+    effects: item.effects.map(e => ({ id: e.id, name: e.name, disabled: !!e.disabled, suppressed: !!e.isSuppressed, senses: senseChanges(e) }))
+      .filter(e => Object.keys(e.senses).length)
+  };
+}
+
+/** Is the token's spot lit, and how dark is it there. Needs the scene on this browser's canvas for the light test. */
+export function environment(tokenDoc) {
+  const scene = tokenDoc.parent;
+  const env = scene?.environment ?? {};
+  let darkness = Number(env.darknessLevel) || 0;
+  let inLight = null;
+  const onCanvas = !!(scene?.isView && canvas?.ready && tokenDoc.object);
+  if (onCanvas) {
+    // The document already holds the destination while the token is still sliding there.
+    const c = tokenDoc.object.getCenterPoint({ x: tokenDoc.x, y: tokenDoc.y });
+    const point = { x: c.x, y: c.y, elevation: Number(tokenDoc.elevation) || 0 };
+    const Global = foundry.canvas?.sources?.GlobalLightSource;
+    darkness = canvas.effects.getDarknessLevel(point);
+    inLight = canvas.effects.testInsideLight(point, { condition: s => !(Global && s instanceof Global) });
+  }
+  const gl = env.globalLight ?? {};
+  const globalLit = !!gl.enabled && darkness >= (gl.darkness?.min ?? 0) && darkness <= (gl.darkness?.max ?? 1);
+  const ownLight = (Number(tokenDoc.light?.dim) || 0) > 0 || (Number(tokenDoc.light?.bright) || 0) > 0;
+  const lit = globalLit || inLight === true || ownLight;
+  return { dark: !lit, lit, darkness, globalLit, inLight, ownLight, known: onCanvas };
+}
+
+export function snapshot(tokenDoc) {
+  const actor = tokenDoc.actor;
+  const attrs = actor.system?.attributes ?? {};
+  const ranges = attrs.senses?.ranges ?? {};
+  const source = actor._source?.system?.attributes?.senses?.ranges ?? {};
+  const detection = {};
+  for (const [id, d] of Object.entries(tokenDoc.detectionModes ?? {})) {
+    // v14 keys the modes by id; older data is a list of { id, enabled, range }.
+    detection[d?.id ?? id] = { enabled: d?.enabled !== false, range: d?.range === null ? Infinity : (Number(d?.range) || 0) };
+  }
+  return {
+    name: tokenDoc.name || actor.name,
+    isCharacter: actor.type === "character",
+    species: speciesOf(actor),
+    senses: Object.fromEntries(SENSES.map(k => [k, Number(ranges[k]) || 0])),
+    sourceSenses: Object.fromEntries(SENSES.map(k => [k, source[k] ?? null])),
+    attunement: { value: attrs.attunement?.value ?? 0, max: attrs.attunement?.max ?? 3 },
+    sync: syncOn(),
+    token: {
+      sightEnabled: !!tokenDoc.sight?.enabled,
+      // dnd5e copies sense ranges onto the token as they are, so the two are compared as plain numbers.
+      sightRange: tokenDoc.sight?.range === null ? Infinity : (Number(tokenDoc.sight?.range) || 0),
+      detection,
+      lit: tokenDoc.getFlag(MODULE_ID, FLAG_LIT) ?? null,
+      override: tokenDoc.getFlag(MODULE_ID, FLAG_OVERRIDE) ?? null
+    },
+    items: actor.items.map(itemSnap),
+    actorEffects: actor.effects.map(e => ({
+      id: e.id, name: e.name, disabled: !!e.disabled, senses: senseChanges(e), override: !!e.getFlag(MODULE_ID, FLAG_OVERRIDE)
+    })).filter(e => e.override || Object.keys(e.senses).length),
+    env: environment(tokenDoc)
+  };
+}
+
+/** Does the scope setting cover this token. */
+export function inScope(tokenDoc, scope = cfg.scope) {
+  const actor = tokenDoc?.actor;
+  if (!actor) return false;
+  if (scope === "all") return true;
+  if (!actor.hasPlayerOwner) return false;
+  return scope === "pc" ? actor.type === "character" : true;
+}
