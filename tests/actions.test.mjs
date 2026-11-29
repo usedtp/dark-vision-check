@@ -182,4 +182,23 @@ let n = 0;
   n += 8;
 }
 
+// Foundry v14: a moving token's x and y follow the animation. The light test uses where it ends up (_source).
+{
+  const { environment } = await import("../scripts/snapshot.mjs");
+  const token = makeToken();
+  token.parent.isView = true;
+  token.parent.environment.darknessLevel = 1;
+  token.x = 100; token.y = 0; token.elevation = 0;           // drawn partway, inside the lit area
+  Object.assign(token._source, { x: 500, y: 0, elevation: 0 }); // saved end of the move, in the dark
+  token.object = { getCenterPoint: p => ({ x: p.x + 50, y: p.y + 50 }) };
+  const tested = [];
+  globalThis.canvas = { ready: true, effects: { getDarknessLevel: () => 1, testInsideLight: p => { tested.push(p.x); return p.x < 300; } } };
+  const env = environment(token);
+  assert.deepEqual(tested, [550], "light tested at the saved position");
+  assert.equal(env.inLight, false);
+  assert.equal(env.dark, true, "dark at the end of the move");
+  delete globalThis.canvas;
+  n += 3;
+}
+
 console.log(`actions: ${n} checks passed`);

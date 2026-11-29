@@ -2,7 +2,7 @@
   "id": "dark-vision-check",
   "title": "Dark Vision Check",
   "description": "Checks that every character can see in the dark the way the 2024 rules say: species Darkvision, senses on the token, magic items. A character with none of them is prompted to light a torch, lamp, spell or scroll. The DM can override.",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "authors": [
     {
       "name": "Mick Kitor"
