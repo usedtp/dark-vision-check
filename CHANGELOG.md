@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.1
+- Automatic checks skip scenes in the "usedtp self-test" folder. No more Dark vision cards from other modules' self-tests. Manual checks still work there.
+
 ## 1.1.0
 - Daylight: a spot at or below darkness 0.25 (new setting) counts as lit. Nobody is prompted there, whatever the scene's Global Illumination is.
 - The GM report notes a daylight scene with Global Illumination off and offers a button to turn it on.
