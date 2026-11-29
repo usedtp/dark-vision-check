@@ -51,9 +51,11 @@ export function environment(tokenDoc) {
   let inLight = null;
   const onCanvas = !!(scene?.isView && canvas?.ready && tokenDoc.object);
   if (onCanvas) {
-    // The document already holds the destination while the token is still sliding there.
-    const c = tokenDoc.object.getCenterPoint({ x: tokenDoc.x, y: tokenDoc.y });
-    const point = { x: c.x, y: c.y, elevation: Number(tokenDoc.elevation) || 0 };
+    // Where the token ends up. On Foundry v14 the document's x, y and elevation follow the move animation for a
+    // moment; _source holds the saved position. A check right after a long move would otherwise test a spot on the way.
+    const at = tokenDoc._source ?? tokenDoc;
+    const c = tokenDoc.object.getCenterPoint({ x: at.x, y: at.y });
+    const point = { x: c.x, y: c.y, elevation: Number(at.elevation) || 0 };
     const Global = foundry.canvas?.sources?.GlobalLightSource;
     darkness = canvas.effects.getDarknessLevel(point);
     inLight = canvas.effects.testInsideLight(point, { condition: s => !(Global && s instanceof Global) });

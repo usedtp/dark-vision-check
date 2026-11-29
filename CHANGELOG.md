@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.2
+- Fix: after a move, the light test used where the token was drawn, not where it ends up. On Foundry v14 a token's position follows its move animation, and a long move is still sliding when the check runs. A token walking from light into the dark could be checked at a lit spot on the way (no prompt), or the other way round. The check now uses the saved position and elevation.
+
 ## 1.1.1
 - Automatic checks skip scenes in the "usedtp self-test" folder. No more Dark vision cards from other modules' self-tests. Manual checks still work there.
 
