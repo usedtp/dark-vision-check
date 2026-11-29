@@ -106,8 +106,23 @@ function later(key, ms, fn) {
   }, ms));
 }
 
-const sceneLater = scene => later(`scene:${scene.id}`, 800, () => runScene(scene));
-const tokenLater = tokenDoc => later(`token:${tokenDoc.uuid}`, 600, () => runToken(tokenDoc));
+/*
+ * usedtp Logger runs every module's self-test on throwaway scenes in this folder. Automatic checks leave them alone.
+ * Tested when the check is scheduled: by the time it would run, the scene and folder may be gone.
+ * Manual checks (the GM button, card buttons, the api) still work there.
+ */
+const SELF_TEST_FOLDER = "usedtp self-test";
+export const isSelfTestScene = scene => scene?.folder?.name === SELF_TEST_FOLDER;
+
+function sceneLater(scene) {
+  if (isSelfTestScene(scene)) return;
+  later(`scene:${scene.id}`, 800, () => runScene(scene));
+}
+
+function tokenLater(tokenDoc) {
+  if (isSelfTestScene(tokenDoc.parent)) return;
+  later(`token:${tokenDoc.uuid}`, 600, () => runToken(tokenDoc));
+}
 
 /** Tokens of an actor that have a prompt open. Their card is refreshed when the sheet changes. */
 function promptedTokens(actor) {

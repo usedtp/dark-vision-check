@@ -51,6 +51,12 @@ export async function suite(t) {
     await t.waitFor(() => verdict(humanTok).needsPrompt, { timeout: 15000, message: "dark again at darkness 1" });
   });
 
+  await t.step("automatic checks skip the self-test scene", async () => {
+    // Token and darkness changes above would have posted a card by now.
+    await new Promise(r => setTimeout(r, 1500));
+    t.equal(findPrompt(humanTok.uuid), null, "no automatic prompt card");
+  });
+
   await t.step("the prompt card is whispered to the GM with every button", async () => {
     await runToken(humanTok, { manual: true });
     const msg = await t.waitFor(() => findPrompt(humanTok.uuid), { message: "prompt card" });

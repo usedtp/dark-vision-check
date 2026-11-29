@@ -23,6 +23,7 @@ Manifest URL: `https://github.com/usedtp/dark-vision-check/releases/latest/downl
   - Read a Spell Scroll of one of those spells.
 - **GM report card:** one line per token (what it sees by, lit or dark here, status), each problem, and buttons: Fix, Fix all, Override, Remove override, Everyone sees on this scene, Check again.
 - The card closes itself once the token can see.
+- Automatic checks skip scenes in the "usedtp self-test" folder.
 - A GM must be logged in. The checks run in the active GM's browser. The light test needs the GM to be viewing the scene; on any other scene only the scene's own lighting and the token's own light are used.
 
 ## Rules it applies
