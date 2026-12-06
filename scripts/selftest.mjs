@@ -21,7 +21,10 @@ export async function suite(t) {
   const dwarf = await t.actor({ name: "Test Dwarf", type: "character", prototypeToken: { ...proto, disposition: 1 } });
   await t.items(human, "dnd5e.origins24", ["Human"]);
   await t.items(dwarf, "dnd5e.origins24", ["Dwarf"]);
-  const [torch, goggles] = await t.items(human, "dnd5e.equipment24", ["Torch", "Goggles of Night"]);
+  const made = await t.items(human, "dnd5e.equipment24", ["Torch", "Goggles of Night"]);
+  const byName = name => made.find(i => i.name === name);
+  const torch = byName("Torch"), goggles = byName("Goggles of Night");
+  if (!torch || !goggles) throw new Error("Torch or Goggles of Night not made");
   const humanTok = await t.token(human, { x: 200, y: 200 });
   const dwarfTok = await t.token(dwarf, { x: 900, y: 700 });
   const verdict = tok => checkToken(tok).result;

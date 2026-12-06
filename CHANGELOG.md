@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.3
+- Self-test only: finds items and walls by name or position, not by the order they were made in. No change to the module.
+
 ## 1.1.2
 - Fix: after a move, the light test used where the token was drawn, not where it ends up. On Foundry v14 a token's position follows its move animation, and a long move is still sliding when the check runs. A token walking from light into the dark could be checked at a lit spot on the way (no prompt), or the other way round. The check now uses the saved position and elevation.
 
