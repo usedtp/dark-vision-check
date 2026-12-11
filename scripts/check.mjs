@@ -47,6 +47,9 @@ async function syncPrompt(row) {
     if (open) await open.delete();
     return;
   }
+  // The scene is not on this browser's canvas, so lights and darkness at the spot are unknown (DV-2). Send nothing new
+  // and leave an open card as it is; the check runs again when the GM views the scene (canvasReady).
+  if (!result.envKnown) return;
   const sig = signature(result);
   if (open?.getFlag(MODULE_ID, "sig") === sig) return;
   if (open) await open.delete();
@@ -130,13 +133,14 @@ function promptedTokens(actor) {
   return actor.getActiveTokens(false, true).filter(t => findPrompt(t.uuid));
 }
 
+/** Put out lights whose time is up: a spell's duration always, a torch or lamp's fuel only with Light Upkeep on. */
 async function burnOut() {
-  if (!cfg.lightUpkeep) return;
   const now = game.time.worldTime;
   for (const scene of game.scenes.filter(s => s.active || s.isView)) {
     for (const tokenDoc of scene.tokens) {
       const lit = tokenDoc.getFlag(MODULE_ID, FLAG_LIT);
       if (!lit?.burn || now < (lit.litAt ?? 0) + lit.burn) continue;
+      if (!lit.spell && !cfg.lightUpkeep) continue;
       await extinguish(tokenDoc, "burned out");
       await postNote(tokenDoc, L("card.burnedOut", { name: tokenDoc.name, item: lit.name }));
       tokenLater(tokenDoc);

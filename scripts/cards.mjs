@@ -98,7 +98,7 @@ export async function postReport(scene, rows, { sceneOverride = false, unlit = f
     const r = row.result;
     const uuid = row.tokenDoc.uuid;
     const species = row.snap.species?.name ?? L("report.noSpecies");
-    const where = !r.envKnown ? L("report.envUnknown") : r.dark ? L("report.dark") : L("report.lit");
+    const where = !r.envKnown ? L("report.envUnknown") : r.magicDark ? L("report.magicDark") : r.dark ? L("report.dark") : L("report.lit");
     const cls = r.dark && !r.hasSense ? "dvc-bad" : (row.result.problems.length ? "dvc-warn" : "dvc-ok");
     const notes = [];
     for (const text of row.fixed ?? []) notes.push(`<li class="dvc-fixed"><i class="fa-solid fa-check"></i> ${esc(text)}</li>`);

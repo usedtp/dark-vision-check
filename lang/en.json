@@ -97,7 +97,9 @@
       "needs-attunement": "{item} needs attunement first.",
       "none-left": "No {item} left.",
       "no-oil": "{item} needs a flask of Oil.",
-      "not-prepared": "{item} is not prepared."
+      "not-prepared": "{item} is not prepared.",
+      "no-slots": "No spell slot left for {item}.",
+      "magic-darkness": "{item} does not help in magical Darkness."
     },
     "warn": {
       "gmOnly": "Dark Vision Check runs in the active GM's browser.",
@@ -141,6 +143,7 @@
       "dark": "Dark",
       "lit": "Lit",
       "envUnknown": "Not on your canvas",
+      "magicDark": "Magical Darkness",
       "ok": "Can see",
       "okLit": "Can see while lit",
       "blind": "Cannot see",

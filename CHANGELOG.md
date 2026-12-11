@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0
+- Rules: a token in a darkness source (the 2024 Darkness spell) is in magical Darkness. Darkvision does not see there and nonmagical light does not light it; Blindsight, Truesight and magical light still work. Options that cannot help are blocked on the card.
+- Rules: an item that needs attunement is no longer attuned by the card. 2024 DMG: attuning takes a Short Rest. The option shows, blocked, until the character is attuned.
+- Rules: Robe of Eyes gives Darkvision 120 ft and seeing Invisible creatures within 120 ft (token detection "See Invisibility"), not Truesight. A Robe of Eyes fix made by an older version added Truesight 120; remove that change from the item's effect by hand.
+- Rules: light spells go out when their duration ends (Light and Daylight 1 hour, Produce Flame and Flame Blade 10 minutes, Dancing Lights 1 minute), with or without Light Upkeep. Leveled spells are blocked on the card when no slot of their level or higher is left.
+- Fix: when the GM is viewing another scene, players no longer get a "you cannot see" card that the light test could not back up. The report says "Not on your canvas", and the check runs again when the GM views the scene.
+
 ## 1.2.0
 - Security: card buttons work only on cards a GM made. A player could post a chat message that looked like this module's report or prompt; a GM pressing Fix, Fix all or an option on it changed whatever that message named. Such cards now get no working buttons.
 - Cards keep only ids (token, item, effect, problem). Each button works out what to do from a fresh check at the moment it is pressed, so an old card cannot apply a fix or option that no longer fits. A stale button says the card is out of date.

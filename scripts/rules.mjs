@@ -23,41 +23,46 @@ export const DARKVISION_SPELL_RANGE = 150;
 /**
  * Things that shed light. bright = Bright Light radius, extra = Dim Light beyond it.
  * fuel: "self" (one is used up), "oil" (one flask of Oil), null (no upkeep). burn = seconds of light.
+ * magic: a magic item's light. The Darkness spell stops nonmagical light only.
  * words must all appear in the item's name or identifier; none of `not` may.
  */
 export const LIGHT_ITEMS = [
-  { key: "lantern-of-revealing", words: ["lantern", "revealing"], bright: 30, extra: 30, fuel: "oil", burn: 21600, src: "DMG" },
+  { key: "lantern-of-revealing", magic: true, words: ["lantern", "revealing"], bright: 30, extra: 30, fuel: "oil", burn: 21600, src: "DMG" },
   { key: "lantern-hooded", words: ["lantern", "hooded"], bright: 30, extra: 30, fuel: "oil", burn: 21600, src: "PHB" },
   { key: "lantern-bullseye", words: ["lantern", "bullseye"], bright: 60, extra: 60, angle: 53, fuel: "oil", burn: 21600, src: "PHB" },
   { key: "lamp", words: ["lamp"], bright: 15, extra: 30, fuel: "oil", burn: 21600, src: "PHB" },
   { key: "torch", words: ["torch"], bright: 20, extra: 20, fuel: "self", burn: 3600, src: "PHB" },
   { key: "candle", words: ["candle"], not: ["invocation"], bright: 5, extra: 5, fuel: "self", burn: 3600, src: "PHB" },
-  { key: "driftglobe", words: ["driftglobe"], bright: 20, extra: 20, fuel: null, src: "DMG" },
-  { key: "gem-of-brightness", words: ["gem", "brightness"], bright: 30, extra: 30, fuel: null, src: "DMG" },
-  { key: "flame-tongue", words: ["flame", "tongue"], bright: 40, extra: 40, fuel: null, attune: true, src: "DMG" },
-  { key: "sun-blade", words: ["sun", "blade"], bright: 15, extra: 15, fuel: null, attune: true, src: "DMG" },
-  { key: "moon-touched", words: ["moon", "touched"], bright: 15, extra: 15, fuel: null, src: "DMG" },
-  { key: "mace-of-disruption", words: ["mace", "disruption"], bright: 20, extra: 20, fuel: null, attune: true, src: "DMG" }
+  { key: "driftglobe", magic: true, words: ["driftglobe"], bright: 20, extra: 20, fuel: null, src: "DMG" },
+  { key: "gem-of-brightness", magic: true, words: ["gem", "brightness"], bright: 30, extra: 30, fuel: null, src: "DMG" },
+  { key: "flame-tongue", magic: true, words: ["flame", "tongue"], bright: 40, extra: 40, fuel: null, attune: true, src: "DMG" },
+  { key: "sun-blade", magic: true, words: ["sun", "blade"], bright: 15, extra: 15, fuel: null, attune: true, src: "DMG" },
+  { key: "moon-touched", magic: true, words: ["moon", "touched"], bright: 15, extra: 15, fuel: null, src: "DMG" },
+  { key: "mace-of-disruption", magic: true, words: ["mace", "disruption"], bright: 20, extra: 20, fuel: null, attune: true, src: "DMG" }
 ];
 
-/** PHB spells that make light. Matched on the spell's whole name. */
+/** PHB spells that make light. Matched on the spell's whole name. level: spell level. duration: seconds, null = until dispelled. */
 export const LIGHT_SPELLS = {
-  "light": { bright: 20, extra: 20 },
-  "produce-flame": { bright: 20, extra: 20 },
-  "continual-flame": { bright: 20, extra: 20 },
-  "dancing-lights": { bright: 0, extra: 10 },
-  "daylight": { bright: 60, extra: 60 },
-  "flame-blade": { bright: 10, extra: 10 }
+  "light": { bright: 20, extra: 20, level: 0, duration: 3600 },
+  "produce-flame": { bright: 20, extra: 20, level: 0, duration: 600 },
+  "continual-flame": { bright: 20, extra: 20, level: 2, duration: null },
+  "dancing-lights": { bright: 0, extra: 10, level: 0, duration: 60 },
+  "daylight": { bright: 60, extra: 60, level: 3, duration: 3600 },
+  "flame-blade": { bright: 10, extra: 10, level: 2, duration: 600 }
 };
 
 /** Spells that give a sense instead of light. */
-export const SIGHT_SPELLS = { "darkvision": { sense: "darkvision", range: DARKVISION_SPELL_RANGE } };
+export const SIGHT_SPELLS = { "darkvision": { sense: "darkvision", range: DARKVISION_SPELL_RANGE, level: 2 } };
 
-/** DMG items that give a sense while worn. Used when the item on the sheet has no effect set up. */
+/**
+ * DMG items that give a sense while worn. Used when the item on the sheet has no effect set up.
+ * detection: token detection modes the item gives while worn (Foundry ids), checked on the token.
+ */
 export const SENSE_ITEMS = [
   { key: "goggles-of-night", words: ["goggles", "night"], senses: { darkvision: 60 }, mode: "add", src: "DMG" },
   { key: "belt-of-dwarvenkind", words: ["belt", "dwarvenkind"], senses: { darkvision: 60 }, mode: "upgrade", src: "DMG" },
-  { key: "robe-of-eyes", words: ["robe", "eyes"], senses: { darkvision: 120, truesight: 120 }, mode: "upgrade", src: "DMG" }
+  // DMG Robe of Eyes: Darkvision 120 ft and sees Invisible creatures within 120 ft. It is not Truesight.
+  { key: "robe-of-eyes", words: ["robe", "eyes"], senses: { darkvision: 120 }, detection: { seeInvisibility: 120 }, mode: "upgrade", attune: true, src: "DMG" }
 ];
 
 export const slug = s => String(s ?? "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -137,7 +142,8 @@ export function expectedDarkvision(snap) {
  *   items: [{ id, name, identifier, type, subtype, quantity, equipped, attunement, attuned, castable,
  *             effects: [{ id, name, disabled, suppressed, senses }] }],
  *   actorEffects: [{ id, name, disabled, senses, override }],
- *   env: { dark, lit, darkness, known }
+ *   spellSlot: highest spell slot level with a slot left (pact slots count), 0 = none
+ *   env: { dark, lit, darkness, known, magicDark }                 magicDark: inside a darkness source (Darkness spell)
  * }
  * opts: { tremorCounts, upkeep }
  */
@@ -178,6 +184,17 @@ export function evaluate(snap, opts = {}) {
       add("item-no-effect", { item: it.name, senses: known.senses }, { type: "item-effect", itemId: it.id, senses: known.senses, mode: known.mode, name: it.name });
     }
   }
+  for (const it of items) {
+    const known = senseItemFor(it);
+    const worn = it.equipped !== false && !(it.attunement === "required" && !it.attuned);
+    if (!known?.detection || !worn) continue;
+    for (const [mode, range] of Object.entries(known.detection)) {
+      const d = token.detection?.[mode];
+      if (!d || d.enabled === false || (Number(d.range) || 0) < range) {
+        add("detection-missing", { sense: mode, has: Number(d?.range) || 0, want: range }, { type: "token-detection", mode, range });
+      }
+    }
+  }
   for (const e of snap.actorEffects ?? []) {
     if (slug(e.name) === "darkvision" && e.senses?.darkvision && e.senses.darkvision < DARKVISION_SPELL_RANGE) {
       add("spell-effect-low", { has: e.senses.darkvision, want: DARKVISION_SPELL_RANGE }, { type: "effect-value", effectId: e.id, sense: "darkvision", value: DARKVISION_SPELL_RANGE });
@@ -200,8 +217,12 @@ export function evaluate(snap, opts = {}) {
   }
 
   /* --- can it see in the dark --- */
+  // PHB Darkness: Darkvision can't see through it and nonmagical light can't illuminate it.
+  const magicDark = !!snap.env?.magicDark;
+  const lit = token.lit ?? null;
+  const ownMagicLight = !!lit && (!!lit.spell || !!LIGHT_ITEMS.find(l => l.key === lit.key)?.magic);
   const via = [];
-  for (const k of ["darkvision", "blindsight", "truesight"]) if (senses[k] > 0) via.push({ sense: k, range: senses[k] });
+  for (const k of ["darkvision", "blindsight", "truesight"]) if (senses[k] > 0 && !(magicDark && k === "darkvision")) via.push({ sense: k, range: senses[k] });
   if (senses.tremorsense > 0 && tremorCounts) via.push({ sense: "tremorsense", range: senses.tremorsense });
   const tremorOnly = senses.tremorsense > 0 && !["darkvision", "blindsight", "truesight"].some(k => senses[k] > 0);
   const overridden = (snap.actorEffects ?? []).some(e => e.override && !e.disabled);
@@ -214,7 +235,10 @@ export function evaluate(snap, opts = {}) {
       if (!Object.keys(e.senses ?? {}).length || !(e.disabled || e.suppressed)) continue;
       const needsAttune = it.attunement === "required" && !it.attuned;
       const steps = { equip: it.equipped === false, attune: needsAttune, enable: !!e.disabled };
-      options.push({ kind: "activate-item", itemId: it.id, effectId: e.id, name: it.name, senses: e.senses, steps, blocked: needsAttune && freeSlots <= 0 ? "attunement-full" : null });
+      // DMG: attuning takes a Short Rest, so a card never attunes. The player attunes on a rest, then the option opens up.
+      let blocked = needsAttune ? (freeSlots <= 0 ? "attunement-full" : "needs-attunement") : null;
+      if (!blocked && magicDark && !senseWorksInMagicDark(e.senses)) blocked = "magic-darkness";
+      options.push({ kind: "activate-item", itemId: it.id, effectId: e.id, name: it.name, senses: e.senses, steps, blocked });
     }
     const light = lightItemFor(it);
     if (light && it.type !== "spell" && !spellFor(it)) {
@@ -222,28 +246,37 @@ export function evaluate(snap, opts = {}) {
       if ((it.quantity ?? 1) <= 0) blocked = "none-left";
       else if (light.attune && it.attunement === "required" && !it.attuned) blocked = "needs-attunement";
       else if (upkeep && light.fuel === "oil" && !items.some(o => isOil(o) && (o.quantity ?? 1) > 0)) blocked = "no-oil";
+      else if (magicDark && !light.magic) blocked = "magic-darkness";
       options.push({ kind: "light-item", itemId: it.id, key: light.key, name: it.name, bright: light.bright, extra: light.extra, angle: light.angle ?? 360, fuel: light.fuel, burn: light.burn ?? null, blocked });
     }
     const spell = spellFor(it);
     if (spell) {
       const kind = it.type === "spell" ? "cast" : "scroll";
-      const blocked = kind === "cast" ? (it.castable === false ? "not-prepared" : null) : ((it.quantity ?? 1) <= 0 ? "none-left" : null);
+      let blocked = null;
+      if (kind === "cast") {
+        if (it.castable === false) blocked = "not-prepared";
+        else if ((spell.level ?? 0) > 0 && (Number(snap.spellSlot) || 0) < spell.level) blocked = "no-slots";
+      } else if ((it.quantity ?? 1) <= 0) blocked = "none-left";
+      if (!blocked && magicDark && spell.sense === "darkvision") blocked = "magic-darkness";
       options.push({ kind, itemId: it.id, key: spell.key, name: it.name, bright: spell.bright ?? null, extra: spell.extra ?? null, sense: spell.sense ?? null, range: spell.range ?? null, blocked });
     }
   }
 
-  const dark = !!snap.env?.dark;
+  const dark = magicDark ? !ownMagicLight : !!snap.env?.dark;
   const canSee = !dark || hasSense;
   return {
     name: snap.name,
     senses, expected, via, tremorOnly, tremorCounts, overridden,
-    dark, lit: !!snap.env?.lit, envKnown: snap.env?.known !== false,
+    dark, lit: !dark && !!(snap.env?.lit || ownMagicLight), envKnown: snap.env?.known !== false, magicDark,
     hasSense, canSee,
     needsPrompt: dark && !hasSense,
     problems, options,
     usable: options.filter(o => !o.blocked)
   };
 }
+
+/** Does a set of senses still see inside magical Darkness: anything but Darkvision alone. */
+const senseWorksInMagicDark = senses => Object.entries(senses ?? {}).some(([k, r]) => k !== "darkvision" && k !== "tremorsense" && r > 0);
 
 /** The oil flask to burn for a lamp or lantern, if the actor has one. */
 export const findOil = items => items.find(o => isOil(o) && (o.quantity ?? 1) > 0) ?? null;

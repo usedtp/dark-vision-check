@@ -17,14 +17,15 @@ Manifest URL: `https://github.com/usedtp/dark-vision-check/releases/latest/downl
 - **GM button:** Token controls > eye icon. Posts the report for the scene you are viewing.
 - **Automatic:** when the GM opens a scene, a scene is activated or its lighting changes, a token is added, or a token moves.
 - **Player card buttons**, in this order when the sheet has them:
-  - Put on, attune to or switch on an item that grants a sense (Goggles of Night and the like).
+  - Put on or switch on an item that grants a sense (Goggles of Night and the like). An item that needs attunement is shown but blocked until the character attunes to it on a Short Rest.
   - Light a Torch, Lamp, Lantern, Candle or glowing magic item. The token sheds the rule radius.
-  - Cast a light spell or Darkvision. The system runs the spell and spends the slot.
+  - Cast a light spell or Darkvision. The system runs the spell and spends the slot. A leveled spell is blocked when no slot of its level or higher is left.
   - Read a Spell Scroll of one of those spells.
 - **GM report card:** one line per token (what it sees by, lit or dark here, status), each problem, and buttons: Fix, Fix all, Override, Remove override, Everyone sees on this scene, Check again.
 - The card closes itself once the token can see.
 - Automatic checks skip scenes in the "usedtp self-test" folder.
-- A GM must be logged in. The checks run in the active GM's browser. The light test needs the GM to be viewing the scene; on any other scene only the scene's own lighting and the token's own light are used.
+- A GM must be logged in. The checks run in the active GM's browser. The light test needs the GM to be viewing the scene. On any other scene the report says "Not on your canvas" and no new prompt goes to players; the check runs again when the GM views the scene.
+- Only cards a GM made have working buttons. Each button checks the token again when pressed, so an old card cannot do something that no longer fits.
 
 ## Rules it applies
 
@@ -72,12 +73,20 @@ A species not in this table is checked against its own item.
 
 - A spell is offered when it is a cantrip, prepared or always available. A Spell Scroll is offered when its name holds the spell's name.
 - Light spells put the light on the caster's token. Move it by hand if the spell was cast on something else.
+- A spell's light goes out when its duration ends (in game time): Light and Daylight 1 hour, Produce Flame and Flame Blade 10 minutes, Dancing Lights 1 minute. Continual Flame lasts until dispelled. This happens whether Light Upkeep is on or off.
+- Not checked: Continual Flame's 50 GP of ruby dust.
+
+**Magical Darkness (2024 PHB, Darkness spell)**
+- A token standing in a darkness source (the Darkness spell, or a darkness light the GM placed) is in magical Darkness.
+- Darkvision does not see there, and a torch, lamp, lantern or candle does not light it. Blindsight and Truesight still work; so does a magic item's or a spell's light.
+- On the card, options that cannot help there are blocked.
 - If the Light Cantrip module is on, it runs the Light cantrip and this module only casts it.
 
 **Magic items that grant a sense (2024 DMG)**
 - Any item on the sheet with an effect that grants Darkvision, Blindsight, Tremorsense or Truesight is picked up, whatever it is called.
-- Known by name: Goggles of Night (Darkvision 60 ft), Belt of Dwarvenkind (60 ft, attunement), Robe of Eyes (Darkvision and Truesight 120 ft, attunement). If one of these has no effect set up, that is reported and can be fixed.
-- An item that needs attunement is blocked when every attunement slot is in use.
+- Known by name: Goggles of Night (Darkvision 60 ft), Belt of Dwarvenkind (60 ft, attunement), Robe of Eyes (Darkvision 120 ft and seeing Invisible creatures within 120 ft, attunement; not Truesight). If one of these has no effect set up, that is reported and can be fixed.
+- An item that needs attunement is blocked until the character is attuned to it (2024 DMG: attuning takes a Short Rest).
+- A worn Robe of Eyes needs the token's "See Invisibility" detection mode at 120 ft; that is reported and can be fixed.
 
 **Tremorsense is not sight**
 - 2024 PHB glossary: Tremorsense pinpoints creatures and moving objects touching the same surface, cannot detect anything in the air, and does not count as a form of sight.
