@@ -1,41 +1,40 @@
-import assert from "node:assert/strict";
-
 // Automatic triggers must not schedule a check for a self-test scene.
-const hooks = {};
-const scheduled = [];
-const fakeLogger = { debug() {}, info() {}, warn() {}, error() {}, async guard(label, fn) { return fn(); } };
-globalThis.game = {
-  modules: { get: id => (id === "usedtp-logger" ? { api: { register: () => fakeLogger } } : null) },
-  settings: { get: () => true },
-  user: { isGM: true, id: "gm" }, users: { activeGM: { id: "gm" } },
-  messages: { find: () => ({}) }
-};
-globalThis.Hooks = { on: (name, fn) => { hooks[name] = fn; } };
-globalThis.canvas = {};
-globalThis.setTimeout = () => scheduled.push(1);
-globalThis.clearTimeout = () => {};
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { setup } from "./helpers/env.mjs";
 
+const env = setup();
+const scheduled = [];
+globalThis.canvas = {};
+const realSet = globalThis.setTimeout;
+globalThis.setTimeout = () => scheduled.push(1);
 const { registerChecks } = await import("../scripts/check.mjs");
 registerChecks();
+globalThis.setTimeout = realSet;
 
 function fire(folder) {
   scheduled.length = 0;
-  const scene = { id: "s", folder };
-  const token = { uuid: "Scene.s.Token.t", parent: scene };
-  const actor = { documentName: "Actor", getActiveTokens: () => [token] };
-  canvas.scene = scene;
-  hooks.canvasReady();
-  hooks.updateScene(scene, { active: true });
-  hooks.createToken(token);
-  hooks.moveToken(token);
-  hooks.updateToken(token, { light: {} });
-  hooks.updateActor(actor);
-  hooks.createItem({ parent: actor });
-  hooks.createActiveEffect({ parent: actor });
+  const scene = env.scene({ folder });
+  const token = env.token({ scene });
+  env.message({ flags: { "dark-vision-check": { kind: "prompt", tokenUuid: token.uuid } } });
+  const hold = globalThis.setTimeout;
+  globalThis.setTimeout = () => scheduled.push(1);
+  try {
+    canvas.scene = scene;
+    Hooks.callAll("canvasReady");
+    Hooks.callAll("updateScene", scene, { active: true });
+    Hooks.callAll("createToken", token);
+    Hooks.callAll("moveToken", token);
+    Hooks.callAll("updateToken", token, { light: {} });
+    Hooks.callAll("updateActor", token.actor);
+    Hooks.callAll("createItem", { parent: token.actor });
+    Hooks.callAll("createActiveEffect", { parent: token.actor });
+  } finally {
+    globalThis.setTimeout = hold;
+  }
   return scheduled.length;
 }
 
-assert.equal(fire({ name: "usedtp self-test" }), 0, "self-test scene: nothing scheduled");
-assert.equal(fire(null), 8, "scene with no folder is checked");
-assert.equal(fire({ name: "Chapter 1" }), 8, "scene in another folder is checked");
-console.log("triggers: 3 checks passed");
+test("self-test scene: nothing scheduled", () => assert.equal(fire({ name: "usedtp self-test" }), 0));
+test("scene with no folder is checked", () => assert.equal(fire(null), 8));
+test("scene in another folder is checked", () => assert.equal(fire({ name: "Chapter 1" }), 8));

@@ -1,8 +1,8 @@
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import { evaluate, expectedDarkvision, lightItemFor, senseItemFor, spellFor, senseChanges, lightData, signature, SPECIES_DARKVISION } from "../scripts/rules.mjs";
 
-let n = 0;
-const check = (name, fn) => { fn(); n++; };
+const check = test;
 
 const base = (over = {}) => ({
   name: "Test Hero", isCharacter: true,
@@ -182,4 +182,3 @@ check("signature changes when the options change", () => {
   assert.equal(signature(a), signature(evaluate(base())));
 });
 
-console.log(`rules: ${n} checks passed`);
