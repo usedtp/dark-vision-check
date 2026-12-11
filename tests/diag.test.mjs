@@ -32,4 +32,3 @@ assert.equal(calls.at(-1)[0], "error", "guard failure reaches the logger");
 const trace = recentTrace();
 assert.equal(trace[0].msg, "ready");
 assert.ok(trace.some(e => e.level === "error" && e.msg === "check failed"), "guard failure is in the trace");
-console.log("diag: 6 checks passed");

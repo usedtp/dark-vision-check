@@ -1,0 +1,9 @@
+# Learnings for agents working on dark-vision-check
+
+One line each: what happens, what to do, date, how checked. Shared usedtp facts (CI, test kit, logger API, v14 sockets and queries) are in usedtp-logger docs/LEARNINGS.md; read that first.
+
+## CI and tests
+- CI is the shared usedtp workflow, pinned by SHA in .github/workflows/check.yml (the `uses` SHA and `ci-ref`). Required status check name: "check / check". Run `npm install` once before `npm test`; tests import the shared mock from the devDependency `usedtp-logger` (same SHA). (2026-12-11)
+- tests/helpers/env.mjs adds what this module needs to the shared kit: chat cards with an author, `fromUuid`, scenes, and linked tokens whose actor has items and effects. Call `setup()` before importing scripts. (2026-12-11)
+- The kit's `game.users.activeGM` is a getter; assigning it throws. Make a user GM and active instead. (2026-12-11, actions.test.mjs failed until fixed)
+- Local check without GitHub: node --check each file, eslint 9 with usedtp-logger ci/eslint.config.mjs, `npm test`, then `node <usedtp-logger>/ci/check-module.mjs .`. (2026-12-11)
