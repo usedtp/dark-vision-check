@@ -68,6 +68,7 @@ test("Fixes write the right field.", async () => {
 test("Auto-fix: a token with vision off is fixed, a prompt goes out, and a failing fix reaches the logger.", async () => {
   const token = env.token();
   token.sight.enabled = false;
+  env.onCanvas(token);
   const row = await runToken(token);
   assert.equal(token.sight.enabled, true, "vision switched on by auto-fix");
   assert.equal(row.fixed.length, 1);
@@ -81,6 +82,7 @@ test("Auto-fix: a token with vision off is fixed, a prompt goes out, and a faili
   const err = logged(env).find(l => l.level === "error" && l.msg === "auto-fix sight-disabled failed");
   assert.ok(err, "the failure reached usedtp Logger");
   assert.equal(err.err.message, "boom");
+  globalThis.canvas = {};
 });
 
 test("Daylight: at darkness 0 a human with nothing can see and is not prompted, whatever Global Illumination says.", async () => {
@@ -117,4 +119,62 @@ test("Foundry v14: a moving token's x and y follow the animation. The light test
   assert.equal(at.inLight, false);
   assert.equal(at.dark, true, "dark at the end of the move");
   delete globalThis.canvas;
+});
+
+test("scene not on the GM's canvas: no new prompt, an open one is left as it is (DV-2)", async () => {
+  globalThis.canvas = {};
+  const token = env.token();
+  const r = checkToken(token).result;
+  assert.equal(r.envKnown, false);
+  assert.equal(r.needsPrompt, true);
+  await runToken(token);
+  assert.equal(findPrompt(token.uuid), null, "no prompt while the light test cannot run");
+  const open = env.message({ flags: { "dark-vision-check": { kind: "prompt", tokenUuid: token.uuid, sig: "old" } } });
+  await runToken(token);
+  assert.equal(findPrompt(token.uuid), open, "open card kept");
+  env.onCanvas(token);
+  await runToken(token);
+  assert.notEqual(findPrompt(token.uuid), open, "on the canvas the card is refreshed");
+  globalThis.canvas = {};
+});
+
+test("a darkness source at the spot is magical Darkness (DV-3)", async () => {
+  const token = env.token({ senses: { darkvision: 60 } });
+  env.onCanvas(token, { darkness: true });
+  const r = checkToken(token).result;
+  assert.equal(r.magicDark, true);
+  assert.equal(r.needsPrompt, true, "Darkvision does not see in it");
+  env.onCanvas(token, { darkness: false });
+  assert.equal(checkToken(token).result.needsPrompt, false);
+  globalThis.canvas = {};
+});
+
+test("spell slots come from the sheet, pact slots at their level (DV-11)", async () => {
+  const { spellSlot } = await import("../scripts/snapshot.mjs");
+  assert.equal(spellSlot({ system: { spells: { spell1: { value: 2 }, spell2: { value: 0 }, spell3: { value: 1 } } } }), 3);
+  assert.equal(spellSlot({ system: { spells: { spell1: { value: 0 }, pact: { value: 1, level: 2 } } } }), 2);
+  assert.equal(spellSlot({ system: {} }), 0);
+});
+
+test("a light spell ends after its duration, even with Light Upkeep off (DV-11)", async () => {
+  const { useSpell } = await import("../scripts/actions.mjs");
+  const token = env.token({ items: [{ id: "pf", name: "Produce Flame", type: "spell", system: { level: 0 } }] });
+  token.actor.items.get("pf").use = async () => ({ ok: true });
+  (await import("../scripts/check.mjs")).registerChecks();
+  token.parent.active = true;
+  await useSpell(token, { kind: "cast", key: "produce-flame", itemId: "pf", name: "Produce Flame", bright: 20, extra: 20 });
+  assert.equal(token.getFlag("dark-vision-check", "lit").burn, 600);
+  game.time.worldTime += 601;
+  Hooks.callAll("updateWorldTime");
+  for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r));
+  assert.equal(token.getFlag("dark-vision-check", "lit"), undefined, "put out");
+  assert.deepEqual(token.light, { bright: 0, dim: 0, angle: 360 });
+});
+
+test("the activate option never attunes (DV-4)", async () => {
+  const { activateItem } = await import("../scripts/actions.mjs");
+  const token = env.token({ items: [{ id: "belt", name: "Belt of Dwarvenkind", system: { equipped: false } }] });
+  await activateItem(token, { itemId: "belt", steps: { equip: true, attune: true, enable: false } });
+  assert.equal(token.actor.items.get("belt").system.equipped, true);
+  assert.equal(token.actor.items.get("belt").system.attuned, undefined);
 });

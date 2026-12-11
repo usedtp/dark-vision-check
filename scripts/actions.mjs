@@ -113,17 +113,16 @@ export async function useSpell(tokenDoc, opt) {
   if (!used) return null;
   // The Light Cantrip module runs the Light spell itself.
   const handledElsewhere = opt.key === "light" && opt.kind === "cast" && game.modules.get("light-cantrip")?.active;
-  if (opt.key in LIGHT_SPELLS && !handledElsewhere) await shine(tokenDoc, opt, { itemId: null, spell: opt.key });
+  if (opt.key in LIGHT_SPELLS && !handledElsewhere) await shine(tokenDoc, opt, { itemId: null, spell: opt.key, burn: LIGHT_SPELLS[opt.key].duration ?? null });
   return used;
 }
 
-/** Wear, attune to or switch on an item that grants a sense. */
+/** Wear or switch on an item that grants a sense. Attuning takes a Short Rest (DMG), so it is never done here. */
 export async function activateItem(tokenDoc, opt) {
   const item = tokenDoc.actor.items.get(opt.itemId);
   if (!item) throw new Error("item not found on the sheet");
   const update = {};
   if (opt.steps.equip) update["system.equipped"] = true;
-  if (opt.steps.attune) update["system.attuned"] = true;
   if (Object.keys(update).length) await item.update(update);
   if (opt.steps.enable) await item.effects.get(opt.effectId)?.update({ disabled: false });
   log().info("sense item on", { token: tokenDoc.name, item: item.name, steps: opt.steps });

@@ -182,3 +182,67 @@ check("signature changes when the options change", () => {
   assert.equal(signature(a), signature(evaluate(base())));
 });
 
+
+/* ---- 1.3.0: vision rule fixes (DV-3, DV-4, DV-10, DV-11) ---- */
+
+check("magical Darkness: Darkvision does not see, Blindsight and Truesight do", () => {
+  const dwarfDark = s => base({ senses: { darkvision: 120, blindsight: 0, tremorsense: 0, truesight: 0, ...s }, env: { dark: true, lit: false, known: true, magicDark: true } });
+  const r = evaluate(dwarfDark({}));
+  assert.equal(r.magicDark, true);
+  assert.equal(r.hasSense, false);
+  assert.equal(r.needsPrompt, true);
+  assert.equal(evaluate(dwarfDark({ blindsight: 10 })).needsPrompt, false);
+  assert.equal(evaluate(dwarfDark({ truesight: 30 })).needsPrompt, false);
+});
+
+check("magical Darkness: a torch or Darkvision does not help, a magic light does", () => {
+  const items = [
+    item("Torch", { identifier: "torch" }),
+    item("Driftglobe"),
+    item("Darkvision", { type: "spell", castable: true }),
+    item("Light", { type: "spell", castable: true })
+  ];
+  const r = evaluate(base({ items, spellSlot: 2, env: { dark: true, lit: false, known: true, magicDark: true } }));
+  assert.deepEqual(r.options.map(o => [o.key, o.blocked]), [["torch", "magic-darkness"], ["driftglobe", null], ["darkvision", "magic-darkness"], ["light", null]]);
+});
+
+check("magical Darkness: a lit torch on the token does not light it, a lit spell does", () => {
+  const env = { dark: false, lit: true, known: true, magicDark: true };
+  assert.equal(evaluate(base({ env, token: { sightEnabled: true, sightRange: 0, detection: {}, lit: { key: "torch" } } })).dark, true);
+  const r = evaluate(base({ env, token: { sightEnabled: true, sightRange: 0, detection: {}, lit: { key: "light", spell: "light" } } }));
+  assert.equal(r.dark, false);
+  assert.equal(r.needsPrompt, false);
+});
+
+check("an item that needs attunement is blocked, never attuned from the card", () => {
+  const eff = { id: "e", name: "Belt", disabled: false, suppressed: true, senses: { darkvision: 60 } };
+  const belt = item("Belt of Dwarvenkind", { type: "equipment", equipped: true, attunement: "required", attuned: false, effects: [eff] });
+  assert.equal(evaluate(base({ items: [belt] })).options[0].blocked, "needs-attunement");
+  const attuned = { ...belt, attuned: true };
+  assert.equal(evaluate(base({ items: [attuned] })).options[0].blocked, null);
+});
+
+check("Robe of Eyes gives Darkvision 120 and See Invisibility, not Truesight", () => {
+  const robe = senseItemFor({ name: "Robe of Eyes" });
+  assert.deepEqual(robe.senses, { darkvision: 120 });
+  assert.deepEqual(robe.detection, { seeInvisibility: 120 });
+  const worn = item("Robe of Eyes", { type: "equipment", equipped: true, attunement: "required", attuned: true,
+    effects: [{ id: "e", name: "Robe", disabled: false, senses: { darkvision: 120 } }] });
+  const r = evaluate(base({ items: [worn], senses: { darkvision: 120, blindsight: 0, tremorsense: 0, truesight: 0 }, token: { sightEnabled: true, sightRange: 120, detection: {} } }));
+  const p = r.problems.find(x => x.fix?.mode === "seeInvisibility");
+  assert.deepEqual(p?.fix, { type: "token-detection", mode: "seeInvisibility", range: 120 });
+  const unattuned = { ...worn, attuned: false };
+  assert.equal(evaluate(base({ items: [unattuned] })).problems.some(x => x.fix?.mode === "seeInvisibility"), false, "not worn: nothing to check");
+});
+
+check("light spells carry their duration; leveled spells need a slot", () => {
+  assert.equal(spellFor({ type: "spell", name: "Light" }).duration, 3600);
+  assert.equal(spellFor({ type: "spell", name: "Produce Flame" }).duration, 600);
+  assert.equal(spellFor({ type: "spell", name: "Dancing Lights" }).duration, 60);
+  assert.equal(spellFor({ type: "spell", name: "Continual Flame" }).duration, null);
+  const spells = [item("Daylight", { type: "spell", castable: true }), item("Light", { type: "spell", castable: true })];
+  const blocked = s => evaluate(base({ items: spells, spellSlot: s })).options.map(o => o.blocked);
+  assert.deepEqual(blocked(0), ["no-slots", null], "a cantrip needs no slot");
+  assert.deepEqual(blocked(2), ["no-slots", null]);
+  assert.deepEqual(blocked(3), [null, null]);
+});

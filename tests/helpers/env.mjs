@@ -59,7 +59,7 @@ export function setup(o = {}) {
   globalThis.fromUuidSync = uuid => uuids.get(uuid) ?? null;
 
   const scenes = coll([]);
-  game.scenes = Object.assign(scenes, { viewed: null, filter: fn => scenes.filter(fn) });
+  game.scenes = Object.assign(scenes, { viewed: null });
   /** A scene. Tokens made with env.token(scene) join scene.tokens. */
   env.scene = (over = {}) => {
     const scene = {
@@ -119,6 +119,26 @@ export function setup(o = {}) {
     parent.tokens.push(token);
     uuids.set(token.uuid, token);
     return token;
+  };
+
+  /**
+   * Put a token's scene on this browser's canvas, so the light test runs. light / darkness: what the spot tests as
+   * (true, false, or a function of the point). Returns the points tested.
+   */
+  env.onCanvas = (token, { light = false, darkness = false, level = 1 } = {}) => {
+    const tested = [];
+    token.parent.isView = true;
+    token.object = { getCenterPoint: p => ({ x: p.x + 50, y: p.y + 50 }) };
+    const answer = (v, p) => (typeof v === "function" ? v(p) : v);
+    globalThis.canvas = {
+      ready: true, scene: token.parent,
+      effects: {
+        getDarknessLevel: () => level,
+        testInsideLight: p => { tested.push(p); return answer(light, p); },
+        testInsideDarkness: p => answer(darkness, p)
+      }
+    };
+    return tested;
   };
 
   return env;

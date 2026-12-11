@@ -43,12 +43,25 @@ function itemSnap(item) {
   };
 }
 
+/** Highest spell slot level the actor has a slot left in. Pact Magic slots count at their level. 0 = none. */
+export function spellSlot(actor) {
+  let best = 0;
+  for (const [key, slot] of Object.entries(actor.system?.spells ?? {})) {
+    if (!((Number(slot?.value) || 0) > 0)) continue;
+    const m = /^spell(\d)$/.exec(key);
+    const level = m ? Number(m[1]) : (Number(slot?.level) || 0);
+    best = Math.max(best, level);
+  }
+  return best;
+}
+
 /** Is the token's spot lit, and how dark is it there. Needs the scene on this browser's canvas for the light test. */
 export function environment(tokenDoc) {
   const scene = tokenDoc.parent;
   const env = scene?.environment ?? {};
   let darkness = Number(env.darknessLevel) || 0;
   let inLight = null;
+  let magicDark = false;
   const onCanvas = !!(scene?.isView && canvas?.ready && tokenDoc.object);
   if (onCanvas) {
     // Where the token ends up. On Foundry v14 the document's x, y and elevation follow the move animation for a
@@ -59,6 +72,8 @@ export function environment(tokenDoc) {
     const Global = foundry.canvas?.sources?.GlobalLightSource;
     darkness = canvas.effects.getDarknessLevel(point);
     inLight = canvas.effects.testInsideLight(point, { condition: s => !(Global && s instanceof Global) });
+    // A darkness source (the Darkness spell, or the GM's magical darkness) at the token's spot.
+    magicDark = canvas.effects.testInsideDarkness?.(point) === true;
   }
   const gl = env.globalLight ?? {};
   const globalLit = !!gl.enabled && darkness >= (gl.darkness?.min ?? 0) && darkness <= (gl.darkness?.max ?? 1);
@@ -66,7 +81,7 @@ export function environment(tokenDoc) {
   const daylight = darkness <= (Number(cfg.daylightBelow) || 0);
   const ownLight = (Number(tokenDoc.light?.dim) || 0) > 0 || (Number(tokenDoc.light?.bright) || 0) > 0;
   const lit = globalLit || daylight || inLight === true || ownLight;
-  return { dark: !lit, lit, darkness, globalLit, daylight, inLight, ownLight, known: onCanvas };
+  return { dark: !lit, lit, darkness, globalLit, daylight, inLight, ownLight, magicDark, known: onCanvas };
 }
 
 /** A daylight scene with Global Illumination off: by the rules everyone sees, but Foundry shows players black. */
@@ -94,6 +109,7 @@ export function snapshot(tokenDoc) {
     sourceSenses: Object.fromEntries(SENSES.map(k => [k, source[k] ?? null])),
     attunement: { value: attrs.attunement?.value ?? 0, max: attrs.attunement?.max ?? 3 },
     sync: syncOn(),
+    spellSlot: spellSlot(actor),
     token: {
       sightEnabled: !!tokenDoc.sight?.enabled,
       // dnd5e copies sense ranges onto the token as they are, so the two are compared as plain numbers.
