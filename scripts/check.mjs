@@ -3,7 +3,7 @@ import { log } from "./diag.mjs";
 import { evaluate, signature } from "./rules.mjs";
 import { snapshot, inScope, sceneUnlit, FLAG_LIT } from "./snapshot.mjs";
 import { applyFix, doOption, extinguish, setOverride, clearOverride, hasOverride, setSceneOverride, sceneOverridden } from "./actions.mjs";
-import { L, postPrompt, postReport, postNote, findPrompt, registerCards } from "./cards.mjs";
+import { L, postPrompt, postReport, postNote, findPrompt, registerCards, sameOption, problemKey } from "./cards.mjs";
 
 /* Runs the check and reacts to the triggers. Everything here runs in the active GM's browser. */
 
@@ -168,51 +168,87 @@ export function registerChecks() {
   }
   Hooks.on("updateWorldTime", gm(() => burnOut()));
 
-  registerCards({
-    option: async (tokenDoc, opt) => {
-      if (!tokenDoc || !opt) throw new Error("this card is out of date");
-      if (!tokenDoc.isOwner) return ui.notifications.warn(L("warn.notOwner", { name: tokenDoc.name }));
-      const done = await doOption(tokenDoc, opt);
-      if (done && isActiveGM()) tokenLater(tokenDoc);
-      return done;
-    },
-    override: async tokenDoc => {
-      if (cfg.overrideMode === "scene") await setSceneOverride(tokenDoc.parent, true);
-      else await setOverride(tokenDoc);
-      return runScene(tokenDoc.parent, { manual: true });
-    },
-    clearOverride: async tokenDoc => {
-      await clearOverride(tokenDoc);
-      return runScene(tokenDoc.parent, { manual: true });
-    },
-    sceneOverride: async scene => {
-      await setSceneOverride(scene, !sceneOverridden(scene));
-      return runScene(scene, { manual: true });
-    },
-    recheck: async (tokenDoc, message) => runScene(tokenDoc?.parent ?? game.scenes.get(message.getFlag(MODULE_ID, "sceneId")) ?? canvas.scene, { manual: true }),
-    fixScene: async scene => {
-      if (!scene) throw new Error("this report is out of date");
-      await scene.update({ "environment.globalLight.enabled": true });
-      log().info("global illumination on", { scene: scene.name });
-      return runScene(scene, { manual: true });
-    },
-    fix: async (tokenDoc, fix) => {
-      if (!tokenDoc || !fix) throw new Error("this report is out of date");
-      ui.notifications.info(await applyFix(tokenDoc, fix));
-      return runScene(tokenDoc.parent, { manual: true });
-    },
-    fixAll: async (scene, rows) => {
-      for (const row of rows) {
-        const tokenDoc = await fromUuid(row.tokenUuid);
-        if (!tokenDoc) continue;
-        for (const p of row.problems) {
-          if (!p.fix) continue;
-          try { await applyFix(tokenDoc, p.fix); } catch (err) { log().error(`fix ${p.code} failed`, err, { token: tokenDoc.name }); }
-        }
-      }
-      return runScene(scene, { manual: true });
-    }
-  });
+  registerCards(cardHandlers);
 }
+
+/** Card buttons only the GM may press. A player's browser stops here even if the button is left on the card. */
+function gmOnly() {
+  if (game.user?.isGM) return true;
+  ui.notifications.warn(L("warn.gmOnly"));
+  return false;
+}
+
+/** A problem on a card, picked out of a fresh check of the token by its key. Old cards (before 1.2.0) stored the whole problem. */
+function freshProblem(tokenDoc, ref) {
+  const key = typeof ref === "string" ? ref : (ref && typeof ref === "object" ? problemKey(ref) : null);
+  if (!tokenDoc?.actor || !key) return null;
+  return checkToken(tokenDoc).result.problems.find(p => p.fix && problemKey(p) === key) ?? null;
+}
+
+/*
+ * What each card button does. Cards carry ids only; every handler works out the option or fix from a fresh check,
+ * so neither a forged card nor an old one can choose what gets changed (DV-1).
+ */
+export const cardHandlers = {
+  option: async (tokenDoc, ref) => {
+    if (!tokenDoc || !ref) throw new Error("this card is out of date");
+    if (!tokenDoc.isOwner) return ui.notifications.warn(L("warn.notOwner", { name: tokenDoc.name }));
+    const opt = checkToken(tokenDoc).result.options.find(o => sameOption(o, ref));
+    if (!opt) throw new Error("this card is out of date");
+    const done = await doOption(tokenDoc, opt);
+    if (done && isActiveGM()) tokenLater(tokenDoc);
+    return done;
+  },
+  override: async tokenDoc => {
+    if (!gmOnly()) return null;
+    if (!tokenDoc) throw new Error("this card is out of date");
+    if (cfg.overrideMode === "scene") await setSceneOverride(tokenDoc.parent, true);
+    else await setOverride(tokenDoc);
+    return runScene(tokenDoc.parent, { manual: true });
+  },
+  clearOverride: async tokenDoc => {
+    if (!gmOnly()) return null;
+    if (!tokenDoc) throw new Error("this card is out of date");
+    await clearOverride(tokenDoc);
+    return runScene(tokenDoc.parent, { manual: true });
+  },
+  sceneOverride: async scene => {
+    if (!gmOnly()) return null;
+    if (!scene) throw new Error("this report is out of date");
+    await setSceneOverride(scene, !sceneOverridden(scene));
+    return runScene(scene, { manual: true });
+  },
+  recheck: async (tokenDoc, message) => {
+    if (!gmOnly()) return null;
+    return runScene(tokenDoc?.parent ?? game.scenes.get(message.getFlag(MODULE_ID, "sceneId")) ?? canvas.scene, { manual: true });
+  },
+  fixScene: async scene => {
+    if (!gmOnly()) return null;
+    if (!scene) throw new Error("this report is out of date");
+    await scene.update({ "environment.globalLight.enabled": true });
+    log().info("global illumination on", { scene: scene.name });
+    return runScene(scene, { manual: true });
+  },
+  fix: async (tokenDoc, ref) => {
+    if (!gmOnly()) return null;
+    const p = freshProblem(tokenDoc, ref);
+    if (!p) throw new Error("this report is out of date");
+    ui.notifications.info(await applyFix(tokenDoc, p.fix));
+    return runScene(tokenDoc.parent, { manual: true });
+  },
+  fixAll: async (scene, tokenUuids) => {
+    if (!gmOnly()) return null;
+    if (!scene) throw new Error("this report is out of date");
+    for (const uuid of tokenUuids) {
+      const tokenDoc = typeof uuid === "string" ? await fromUuid(uuid) : null;
+      if (!tokenDoc?.actor || tokenDoc.parent !== scene) continue;
+      for (const p of checkToken(tokenDoc).result.problems) {
+        if (!p.fix) continue;
+        try { await applyFix(tokenDoc, p.fix); } catch (err) { log().error(`fix ${p.code} failed`, err, { token: tokenDoc.name }); }
+      }
+    }
+    return runScene(scene, { manual: true });
+  }
+};
 
 export { hasOverride };
