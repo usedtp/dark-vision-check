@@ -1,5 +1,6 @@
 import { MODULE_ID, cfg } from "./settings.mjs";
 import { log } from "./diag.mjs";
+import { onHook } from "./copy.mjs";
 
 /* Chat cards: the prompt a player gets, and the GM's report. Buttons are wired up in registerCards(). */
 
@@ -142,7 +143,7 @@ export function postNote(tokenDoc, text) {
  * Handlers get ids from the card (an option ref, a problem key, token uuids) and work out what to do from a fresh check.
  */
 export function registerCards(handlers) {
-  Hooks.on("renderChatMessageHTML", (message, html) => {
+  onHook("renderChatMessageHTML", (message, html) => {
     try {
       if (!flagOf(message, "kind") || !trusted(message)) return;
       if (!game.user.isGM) html.querySelectorAll(".dvc-gm").forEach(el => el.remove());

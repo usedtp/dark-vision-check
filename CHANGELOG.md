@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.0
+- usedtp Logger dry run: a branch of this module can be tested in a live world before it is merged. While the dry run lasts only the branch copy acts; afterwards only the installed copy does. Dry-run a branch only in a world that runs 1.5.0 or newer.
+- Self-test is split into features (dark, card, torch, goggles, override, tremorsense, fixes), so one can be rerun alone. A new step presses the torch button on a real prompt card.
+- Self-test cleanup removes only cards a GM made.
+
 ## 1.4.0
 - Needs usedtp Logger 1.9.0 or newer. Logging goes through the logger's shared adapter; reports carry the logger's own record of this module's recent calls instead of a copy kept here.
 - Without usedtp Logger, a report now says it was not saved (it used to say "queued").
