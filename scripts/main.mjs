@@ -1,5 +1,5 @@
 import { MODULE_ID, TITLE, registerSettings, cfg } from "./settings.mjs";
-import { log, recentTrace } from "./diag.mjs";
+import { log } from "./diag.mjs";
 import { checkToken, runScene, runToken, registerChecks } from "./check.mjs";
 import { lightItem, extinguish, setOverride, clearOverride, setSceneOverride, sceneOverridden, applyFix } from "./actions.mjs";
 import { suite } from "./selftest.mjs";
@@ -21,8 +21,7 @@ const api = {
   fix: (token, fix) => applyFix(docOf(token), fix),
   report: (category = "error") => log().openReport(category, {
     scene: canvas?.scene?.name ?? null,
-    controlled: (canvas?.tokens?.controlled ?? []).map(t => ({ name: t.name, id: t.id })),
-    trace: recentTrace()
+    controlled: (canvas?.tokens?.controlled ?? []).map(t => ({ name: t.name, id: t.id }))
   })
 };
 

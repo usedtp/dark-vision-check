@@ -1,10 +1,10 @@
 import { MODULE_ID, cfg } from "./settings.mjs";
-import { log, recentTrace } from "./diag.mjs";
+import { log } from "./diag.mjs";
 
 /* Chat cards: the prompt a player gets, and the GM's report. Buttons are wired up in registerCards(). */
 
 export const L = (key, data) => (data ? game.i18n.format(`DVC.${key}`, data) : game.i18n.localize(`DVC.${key}`));
-export const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
+export const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
 
 const gmIds = () => game.users.filter(u => u.isGM).map(u => u.id);
 const flagOf = (message, key) => message.getFlag(MODULE_ID, key);
@@ -154,7 +154,7 @@ export function registerCards(handlers) {
           if (action === "report-error" || action === "report-unclear") {
             return log().openReport(action === "report-error" ? "error" : "unclear", {
               messageId: message.id, card: flagOf(message, "kind"), token: tokenDoc?.name ?? null,
-              options: flagOf(message, "options") ?? undefined, rows: flagOf(message, "rows") ?? undefined, trace: recentTrace()
+              options: flagOf(message, "options") ?? undefined, rows: flagOf(message, "rows") ?? undefined
             });
           }
           if (action === "option") return handlers.option(tokenDoc, flagOf(message, "options")?.[Number(idx)], message);

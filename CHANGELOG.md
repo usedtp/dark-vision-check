@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0
+- Needs usedtp Logger 1.9.0 or newer. Logging goes through the logger's shared adapter; reports carry the logger's own record of this module's recent calls instead of a copy kept here.
+- Without usedtp Logger, a report now says it was not saved (it used to say "queued").
+- Self-test scenes are recognised by asking usedtp Logger, not by copying its folder name.
+- Card text is escaped with Foundry's own escapeHTML. No visible change.
+
 ## 1.3.0
 - Rules: a token in a darkness source (the 2024 Darkness spell) is in magical Darkness. Darkvision does not see there and nonmagical light does not light it; Blindsight, Truesight and magical light still work. Options that cannot help are blocked on the card.
 - Rules: an item that needs attunement is no longer attuned by the card. 2024 DMG: attuning takes a Short Rest. The option shows, blocked, until the character is attuned.

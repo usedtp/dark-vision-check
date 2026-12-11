@@ -110,12 +110,11 @@ function later(key, ms, fn) {
 }
 
 /*
- * usedtp Logger runs every module's self-test on throwaway scenes in this folder. Automatic checks leave them alone.
- * Tested when the check is scheduled: by the time it would run, the scene and folder may be gone.
- * Manual checks (the GM button, card buttons, the api) still work there.
+ * usedtp Logger runs every module's self-test on throwaway scenes. Automatic checks leave them alone; the logger
+ * says which scenes those are (DV-8). Tested when the check is scheduled: by the time it would run, the scene may be
+ * gone. Manual checks (the GM button, card buttons, the api) still work there.
  */
-const SELF_TEST_FOLDER = "usedtp self-test";
-export const isSelfTestScene = scene => scene?.folder?.name === SELF_TEST_FOLDER;
+export const isSelfTestScene = scene => !!scene && globalThis.UsedtpLogger?.selfTest?.isSandbox?.(scene) === true;
 
 function sceneLater(scene) {
   if (isSelfTestScene(scene)) return;
