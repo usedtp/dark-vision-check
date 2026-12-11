@@ -4,20 +4,17 @@ import assert from "node:assert/strict";
 import { setup, logged } from "./helpers/env.mjs";
 
 const env = setup();
-globalThis.canvas = {};
 const { registerChecks, checkToken } = await import("../scripts/check.mjs");
 const { postPrompt, postReport, optionRef } = await import("../scripts/cards.mjs");
 registerChecks();
 const gm = game.users.get("gm"), player = game.users.get("p1");
-
-const settle = async () => { for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r)); };
 
 /** Render a card the way Foundry does and return its buttons by action, each with a click(). */
 function render(message) {
   const buttons = [...message.content.matchAll(/<button[^>]*data-dvc="([^"]+)" data-token="([^"]*)" data-idx="([^"]*)"/g)]
     .map(([, dvc, token, idx]) => {
       const el = { dataset: { dvc, token: token.replace(/&amp;/g, "&"), idx }, listeners: [], addEventListener: (ev, fn) => el.listeners.push(fn) };
-      el.click = async () => { for (const fn of el.listeners) fn({ preventDefault() {} }); await settle(); };
+      el.click = async () => { for (const fn of el.listeners) fn({ preventDefault() {} }); await env.settle(); };
       return el;
     });
   Hooks.callAll("renderChatMessageHTML", message, { querySelectorAll: sel => (sel === "[data-dvc]" ? buttons : []) });
@@ -25,15 +22,11 @@ function render(message) {
 }
 
 const goggles = () => ({
-  id: "gog", name: "Goggles of Night", system: { identifier: "goggles-of-night", equipped: false }
+  id: "gog", name: "Goggles of Night", system: { identifier: "goggles-of-night", equipped: false },
+  effects: [{ _id: "fx", name: "Goggles", disabled: true, isSuppressed: false, system: { changes: [{ key: "system.attributes.senses.ranges.darkvision", value: 60 }] } }]
 });
 
-function withGoggles() {
-  const token = env.token({ items: [goggles()], owners: ["p1"] });
-  const item = token.actor.items.get("gog");
-  item.effects.push({ id: "fx", name: "Goggles", disabled: true, isSuppressed: false, system: { changes: [{ key: "system.attributes.senses.ranges.darkvision", value: 60 }] }, update: async c => Object.assign(item.effects[0], c) });
-  return token;
-}
+const withGoggles = () => env.token({ items: [goggles()], owners: ["p1"] });
 
 test("a prompt card keeps only ids for its options", async () => {
   env.setUser("gm");
@@ -48,7 +41,7 @@ test("a card a player made gets no buttons wired", async () => {
   env.setUser("gm");
   const token = withGoggles();
   const real = await postPrompt(token, checkToken(token).result, "sig");
-  const forged = env.message({ content: real.content, flags: structuredClone(real.flags) }, player);
+  const forged = await env.card({ content: real.content, flags: structuredClone(real.flags) }, player.id);
   const card = render(forged);
   assert.ok(card.buttons.length > 0);
   assert.ok(card.buttons.every(b => b.listeners.length === 0), "no listener on a player's card");
@@ -66,7 +59,7 @@ test("an option button uses the fresh option, not what the card says it does", a
   const item = token.actor.items.get("gog");
   assert.equal(item.system.equipped, true);
   assert.equal(item.system.attuned, undefined, "nothing attuned");
-  assert.equal(item.effects[0].disabled, false);
+  assert.equal(item.effects.get("fx").disabled, false);
   env.setUser("gm");
 });
 
@@ -74,7 +67,7 @@ test("an option the sheet no longer has is out of date", async () => {
   env.setUser("gm");
   const token = withGoggles();
   const msg = await postPrompt(token, checkToken(token).result, "sig");
-  token.actor.items.splice(0, 1);
+  await token.actor.items.get("gog").delete();
   const before = logged(env).length;
   await render(msg).get("option", 0).click();
   const err = logged(env).slice(before).find(l => l.level === "error");
@@ -89,7 +82,7 @@ test("a player pressing a GM button changes nothing", async () => {
   env.setUser("p1");
   await render(msg).get("override").click();
   env.setUser("gm");
-  assert.equal(token.actor.effects.length, 0, "no override effect");
+  assert.equal(token.actor.effects.size, 0, "no override effect");
   assert.ok(env.notes.length > warned, "the player is told it is GM only");
 });
 

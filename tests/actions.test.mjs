@@ -48,12 +48,12 @@ test("DM override: an effect that upgrades Darkvision, token vision on; clearing
   const token = env.token();
   token.sight.enabled = false; token._source.sight.enabled = false;
   assert.equal(await setOverride(token, { mode: "range", range: 60 }), 60);
-  const effect = token.actor.effects[0];
+  const effect = token.actor.effects.contents[0];
   assert.deepEqual(effect.system.changes, [{ key: "system.attributes.senses.ranges.darkvision", value: 60, type: "upgrade", phase: "initial", priority: null }]);
   assert.equal(token.sight.enabled, true);
   assert.equal(token.getFlag("dark-vision-check", "override").prev.enabled, false);
   assert.equal(await clearOverride(token), true);
-  assert.equal(token.actor.effects.length, 0);
+  assert.equal(token.actor.effects.size, 0);
   assert.equal(token.sight.enabled, false);
 });
 
@@ -83,13 +83,13 @@ test("Auto-fix: a token with vision off is fixed, a prompt goes out, and a faili
   const err = logged(env).find(l => l.level === "error" && l.msg === "auto-fix sight-disabled failed");
   assert.ok(err, "the failure reached usedtp Logger");
   assert.equal(err.err.message, "boom");
-  globalThis.canvas = {};
+  env.offCanvas();
 });
 
 test("Daylight: at darkness 0 a human with nothing can see and is not prompted, whatever Global Illumination says.", async () => {
   const { sceneUnlit } = await import("../scripts/snapshot.mjs");
   const token = env.token();
-    token.parent.environment.darknessLevel = 0;
+  token.parent.environment.darknessLevel = 0;
   token.parent.tokenVision = true;
   const r = checkToken(token).result;
   assert.equal(r.dark, false, "darkness 0 is daylight");
@@ -108,35 +108,31 @@ test("Daylight: at darkness 0 a human with nothing can see and is not prompted, 
 test("Foundry v14: a moving token's x and y follow the animation. The light test uses where it ends up (_source).", async () => {
   const { environment } = await import("../scripts/snapshot.mjs");
   const token = env.token();
-  token.parent.isView = true;
-  token.parent.environment.darknessLevel = 1;
+  const tested = env.onCanvas(token, { light: p => p.x < 300 });
   token.x = 100; token.y = 0; token.elevation = 0;           // drawn partway, inside the lit area
   Object.assign(token._source, { x: 500, y: 0, elevation: 0 }); // saved end of the move, in the dark
-  token.object = { getCenterPoint: p => ({ x: p.x + 50, y: p.y + 50 }) };
-  const tested = [];
-  globalThis.canvas = { ready: true, effects: { getDarknessLevel: () => 1, testInsideLight: p => { tested.push(p.x); return p.x < 300; } } };
   const at = environment(token);
-  assert.deepEqual(tested, [550], "light tested at the saved position");
+  assert.deepEqual(tested.map(p => p.x), [550], "light tested at the saved position");
   assert.equal(at.inLight, false);
   assert.equal(at.dark, true, "dark at the end of the move");
-  delete globalThis.canvas;
+  env.offCanvas();
 });
 
 test("scene not on the GM's canvas: no new prompt, an open one is left as it is (DV-2)", async () => {
-  globalThis.canvas = {};
+  env.offCanvas();
   const token = env.token();
   const r = checkToken(token).result;
   assert.equal(r.envKnown, false);
   assert.equal(r.needsPrompt, true);
   await runToken(token);
   assert.equal(findPrompt(token.uuid), null, "no prompt while the light test cannot run");
-  const open = env.message({ flags: { "dark-vision-check": { kind: "prompt", tokenUuid: token.uuid, sig: "old" } } });
+  const open = await env.card({ flags: { "dark-vision-check": { kind: "prompt", tokenUuid: token.uuid, sig: "old" } } });
   await runToken(token);
   assert.equal(findPrompt(token.uuid), open, "open card kept");
   env.onCanvas(token);
   await runToken(token);
   assert.notEqual(findPrompt(token.uuid), open, "on the canvas the card is refreshed");
-  globalThis.canvas = {};
+  env.offCanvas();
 });
 
 test("a darkness source at the spot is magical Darkness (DV-3)", async () => {
@@ -147,7 +143,7 @@ test("a darkness source at the spot is magical Darkness (DV-3)", async () => {
   assert.equal(r.needsPrompt, true, "Darkvision does not see in it");
   env.onCanvas(token, { darkness: false });
   assert.equal(checkToken(token).result.needsPrompt, false);
-  globalThis.canvas = {};
+  env.offCanvas();
 });
 
 test("spell slots come from the sheet, pact slots at their level (DV-11)", async () => {
@@ -167,7 +163,7 @@ test("a light spell ends after its duration, even with Light Upkeep off (DV-11)"
   assert.equal(token.getFlag("dark-vision-check", "lit").burn, 600);
   game.time.worldTime += 601;
   Hooks.callAll("updateWorldTime");
-  for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r));
+  await env.settle();
   assert.equal(token.getFlag("dark-vision-check", "lit"), undefined, "put out");
   assert.deepEqual(token.light, { bright: 0, dim: 0, angle: 360 });
 });

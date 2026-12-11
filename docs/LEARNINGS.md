@@ -3,8 +3,11 @@
 One line each: what happens, what to do, date, how checked. Shared usedtp facts (CI, test kit, logger API, v14 sockets and queries) are in usedtp-logger docs/LEARNINGS.md; read that first.
 
 ## CI and tests
-- CI is the shared usedtp workflow, pinned by SHA in .github/workflows/check.yml (the `uses` SHA and `ci-ref`). Required status check name: "check / check". Run `npm install` once before `npm test`; tests import the shared mock from the devDependency `usedtp-logger` (same SHA). (2026-12-11)
-- tests/helpers/env.mjs adds what this module needs to the shared kit: chat cards with an author, `fromUuid`, scenes, and linked tokens whose actor has items and effects. Call `setup()` before importing scripts. (2026-12-11)
+- CI is the shared usedtp workflow, pinned by SHA in .github/workflows/check.yml (the `uses` SHA and `ci-ref`), and package.json pins the same SHA (bd31fd3 since Dec 11). Required status check name: "check / check". `npm install` once, then `npm run check` runs exactly what CI runs. (2026-12-11)
+- tests/helpers/env.mjs is test kit v2 (`installWorld`) plus this module's settings and builders: `env.token({ items, senses, source, owners, scene })` (an actor and a token on its own scene), `env.card(data, userId)` (a chat card made through ChatMessage.create, so hooks fire), `env.onCanvas(token, { light, darkness })` / `env.offCanvas()`, `env.tick(ms)`. Documents fire hooks and check permissions like Foundry. Call `setup()` before importing scripts. (2026-12-11)
+- KIT-GAP list in tests/helpers/env.mjs (move into the kit): `Scene#isView`, `TokenDocument#isLinked`, `Actor#hasPlayerOwner`, iterable `game.users`, `game.time`, `_source` kept apart from live data, placeable `getCenterPoint`, `canvas.effects`. (2026-12-11)
+- setup() fakes setTimeout for the whole test file: with kit v2 every update fires hooks, and the module's debounced checks would otherwise fire for real between tests. Count scheduled checks with `t.mock.method(globalThis, "setTimeout")`, run them with `env.tick(ms)`. (2026-12-11)
+- `actor.getActiveTokens()` finds tokens on the viewed scene only (Foundry and kit v2). Actor, item and effect hooks refresh a prompt only while its scene is viewed; tests must `env.onCanvas(token)` first. (2026-12-11, lows and triggers tests failed until fixed)
 - The kit's `game.users.activeGM` is a getter; assigning it throws. Make a user GM and active instead. (2026-12-11, actions.test.mjs failed until fixed)
 - Local check without GitHub: node --check each file, eslint 9 with usedtp-logger ci/eslint.config.mjs, `npm test`, then `node <usedtp-logger>/ci/check-module.mjs .`. (2026-12-11)
 
@@ -23,7 +26,7 @@ One line each: what happens, what to do, date, how checked. Shared usedtp facts 
 ## Logger adapter (1.4.0)
 - scripts/diag.mjs is usedtp-logger templates/diag.mjs with only MODULE_ID and TITLE changed; check-module and tests/diag.test.mjs compare it. Do not add helpers there. The old 60-entry trace ring is gone: logger 1.9.0 adds the module's recent calls to a report. (2026-12-11)
 - Self-test scenes: `UsedtpLogger.selfTest.isSandbox(scene)` (logger 1.8.1+), in check.mjs `isSelfTestScene`. The test helper's stub of it checks the folder name. (2026-12-11)
-- tests/helpers/env.mjs sets `globalThis.UsedtpLogger.forModule` to the kit's logger stub; entries land in `env.logged`. (2026-12-11)
+- Kit v2 sets `globalThis.UsedtpLogger` (forModule is the kit's logger stub; entries land in `env.logged`). tests/helpers/env.mjs replaces its `selfTest.isSandbox` with a folder-name check. (2026-12-11)
 
 ## Dry run and self-test (1.5.0)
 - Bug: during a usedtp Logger dry run the installed copy and the branch copy both registered hooks, so every token change ran two checks and could post two cards. Source: review DV-5 pattern seen in light-cantrip 1.7.x. Fix: scripts/copy.mjs gates every hook with acting(); only one copy acts at a time.

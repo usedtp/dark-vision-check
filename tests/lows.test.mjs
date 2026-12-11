@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { setup } from "./helpers/env.mjs";
 
 const env = setup();
-globalThis.canvas = {};
 const { registerChecks, runScene, cardHandlers } = await import("../scripts/check.mjs");
 const { findPrompt, anyPrompt } = await import("../scripts/cards.mjs");
 const { environment, inScope } = await import("../scripts/snapshot.mjs");
@@ -13,19 +12,18 @@ registerChecks();
 const reports = scene => env.messages.filter(m => m.flags?.["dark-vision-check"]?.kind === "report" && m.flags["dark-vision-check"].sceneId === scene.id);
 const KEY = "dark-vision-check";
 
-function countTimers(fn) {
-  const hold = globalThis.setTimeout;
-  let n = 0;
-  globalThis.setTimeout = () => { n++; return 0; };
-  try { fn(); } finally { globalThis.setTimeout = hold; }
-  return n;
+/** How many checks fn schedules (setTimeout is faked by setup; this only counts the calls). */
+function countTimers(t, fn) {
+  const timer = t.mock.method(globalThis, "setTimeout");
+  try { fn(); } finally { timer.mock.restore(); }
+  return timer.mock.callCount();
 }
 
-test("with no prompt open, token, actor, item and effect updates do nothing (DV-6)", () => {
-  for (const m of env.messages.slice()) m.delete();
+test("with no prompt open, token, actor, item and effect updates do nothing (DV-6)", async t => {
+  for (const m of env.messages.contents) await m.delete();
   const token = env.token();
   assert.equal(anyPrompt(), false);
-  const n = countTimers(() => {
+  const n = countTimers(t, () => {
     Hooks.callAll("updateToken", token, { light: {} });
     Hooks.callAll("updateActor", token.actor);
     Hooks.callAll("updateItem", { parent: token.actor });
@@ -34,16 +32,18 @@ test("with no prompt open, token, actor, item and effect updates do nothing (DV-
   assert.equal(n, 0);
 });
 
-test("the prompt index follows cards made and deleted anywhere, and ignores player cards (DV-6)", async () => {
+test("the prompt index follows cards made and deleted anywhere, and ignores player cards (DV-6)", async t => {
   const token = env.token();
-  const forged = env.message({ flags: { [KEY]: { kind: "prompt", tokenUuid: token.uuid } } }, game.users.get("p1"));
+  env.onCanvas(token);   // Foundry's getActiveTokens finds tokens on the viewed scene only
+  const forged = await env.card({ flags: { [KEY]: { kind: "prompt", tokenUuid: token.uuid } } }, "p1");
   assert.equal(findPrompt(token.uuid), null, "a player's card is not a prompt");
-  const real = env.message({ flags: { [KEY]: { kind: "prompt", tokenUuid: token.uuid } } });
+  const real = await env.card({ flags: { [KEY]: { kind: "prompt", tokenUuid: token.uuid } } });
   assert.equal(findPrompt(token.uuid), real);
-  assert.equal(countTimers(() => Hooks.callAll("updateActor", token.actor)), 1, "hot hook runs while a prompt is open");
+  assert.equal(countTimers(t, () => Hooks.callAll("updateActor", token.actor)), 1, "hot hook runs while a prompt is open");
   await real.delete();
   assert.equal(findPrompt(token.uuid), null);
   await forged.delete();
+  env.offCanvas();
 });
 
 test("auto mode never turns on dnd5e's vision sync by itself; the report offers it as a button (DV-7)", async () => {
@@ -84,7 +84,7 @@ test("auto-fix fixes one token at a time (DV-7)", async () => {
   for (const t of tokens) {
     t.sight.enabled = false;
     const update = t.update;
-    t.update = async c => { busy++; most = Math.max(most, busy); await new Promise(r => setImmediate(r)); busy--; return update(c); };
+    t.update = async c => { busy++; most = Math.max(most, busy); await new Promise(r => setImmediate(r)); busy--; return update.call(t, c); };
   }
   await runScene(scene);
   assert.equal(tokens.every(t => t.sight.enabled), true, "both fixed");
@@ -132,8 +132,7 @@ test("environment(): on the canvas the light test decides, and magical darkness 
   const black = env.token();
   env.onCanvas(black, { darkness: true });
   assert.equal(environment(black).magicDark, true);
-  globalThis.canvas = {};
-});
+  });
 
 test("inScope(): all, owned and pc", () => {
   const pc = env.token({ owners: ["p1"] });

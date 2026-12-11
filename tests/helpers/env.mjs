@@ -1,7 +1,11 @@
-// Foundry globals for dark-vision-check Node tests: the shared usedtp test kit (usedtp-logger/test-kit) plus what
-// this module touches: chat cards, fromUuid, and tokens with an actor, items and effects on a scene.
+// Foundry globals for dark-vision-check Node tests: usedtp test kit v2 (installWorld from usedtp-logger/test-kit)
+// plus this module's defaults and the few things the kit does not model yet (each marked KIT-GAP).
 // Call setup() before importing anything from scripts/: modules read globals at import time.
-import { installFoundry } from "usedtp-logger/test-kit";
+// Documents are the kit's: create, update and delete fire Foundry's hooks and check permissions, so code under test
+// runs its own hook handlers. setTimeout is faked for the whole file (env.tick moves it on), so a debounced check
+// never fires on its own between tests.
+import { mock } from "node:test";
+import { installWorld, Actor, Scene, TokenDocument } from "usedtp-logger/test-kit";
 
 export const MODULE_ID = "dark-vision-check";
 
@@ -10,11 +14,14 @@ const DEFAULTS = {
   overrideRange: 60, tremorCounts: false, notifyPlayers: true, autoScene: true, autoMove: true
 };
 
-const setPath = (obj, path, value) => { const k = path.split("."); let o = obj; while (k.length > 1) { const p = k.shift(); o = (o[p] ??= {}); } o[k[0]] = value; };
-const merge = (obj, changes) => { for (const [k, v] of Object.entries(changes)) setPath(obj, k, v); };
+// KIT-GAP: Scene#isView, TokenDocument#isLinked and Actor#hasPlayerOwner are Foundry getters the kit lacks.
+Object.defineProperty(Scene.prototype, "isView", { get() { return globalThis.game.scenes.viewed === this; }, configurable: true });
+Object.defineProperty(TokenDocument.prototype, "isLinked", { get() { return !!this.actorLink; }, configurable: true });
+Object.defineProperty(Actor.prototype, "hasPlayerOwner", {
+  get() { return globalThis.game.users.contents.some(u => !u.isGM && this.testUserPermission(u, "OWNER")); }, configurable: true
+});
 
-/** A list with the Collection calls the module uses (get by id). */
-const coll = (list = []) => Object.assign(list, { get: id => list.find(x => x.id === id) ?? null });
+let timersOn = false;
 
 /**
  * @param {object} [o]
@@ -23,109 +30,70 @@ const coll = (list = []) => Object.assign(list, { get: id => list.find(x => x.id
  * @param {string} [o.me] game.user id, default gm
  */
 export function setup(o = {}) {
-  const settings = {};
+  const settings = { "dnd5e.senseVisionSync": true };
   for (const [k, v] of Object.entries({ ...DEFAULTS, ...o.settings })) settings[`${MODULE_ID}.${k}`] = v;
-  settings["dnd5e.senseVisionSync"] = true;
-  const env = installFoundry({
+  const env = installWorld({
     users: o.users ?? [{ id: "gm", name: "GM", isGM: true }, { id: "p1", name: "Player 1" }],
     me: o.me ?? "gm",
     settings
   });
-  // usedtp Logger's global API as the module calls it: forModule (the template adapter) and the sandbox test.
-  const loggerApi = game.modules.get("usedtp-logger").api;
-  globalThis.UsedtpLogger = {
-    forModule: (id, opts) => loggerApi.register(id, opts),
-    selfTest: { isSandbox: doc => doc?.folder?.name === "usedtp self-test" || doc?.parent?.folder?.name === "usedtp self-test" }
-  };
+  if (!timersOn) { mock.timers.enable({ apis: ["setTimeout"] }); timersOn = true; }
+  /** Move the fake clock on and let the checks it starts finish. */
+  env.tick = async ms => { mock.timers.tick(ms); await env.settle(); };
+
+  // KIT-GAP: game.users is not iterable in the kit; Foundry's collection is.
   game.users[Symbol.iterator] = () => game.users.contents[Symbol.iterator]();
+  // KIT-GAP: game.time, and i18n.format that shows its data (the kit returns the key only).
   game.time = { worldTime: 1000 };
   game.i18n.format = (k, d) => `${k} ${JSON.stringify(d)}`;
+  // The logger decides which scenes are self-test sandboxes. Its real check looks at the folder; so does this one.
+  UsedtpLogger.selfTest.isSandbox = doc => doc?.folder?.name === "usedtp self-test" || doc?.parent?.folder?.name === "usedtp self-test";
 
-  // Chat cards. author is the user who made the card; flags as in Foundry.
-  const messages = [];
-  env.messages = messages;
-  let n = 0;
-  env.message = (data, author = game.user) => {
-    const m = {
-      ...structuredClone(data), id: `m${n++}`, author,
-      getFlag: (ns, k) => m.flags?.[ns]?.[k],
-      delete: async () => { const i = messages.indexOf(m); if (i >= 0) { messages.splice(i, 1); Hooks.callAll("deleteChatMessage", m); } }
-    };
-    messages.push(m);
-    Hooks.callAll("createChatMessage", m);
-    return m;
+  // KIT-GAP: _source. Foundry keeps the saved data apart from the live (derived, animated) values. Each actor and
+  // token here gets a _source copy that its updates are written into, as Foundry does; tests may set it apart.
+  const keep = doc => Object.defineProperty(doc, "_source", { value: doc.toObject(), writable: true, enumerable: false, configurable: true });
+  const mirror = (doc, changes) => {
+    if (!doc._source) return;
+    const { _id, ...rest } = changes;
+    foundry.utils.mergeObject(doc._source, foundry.utils.deepClone(rest), { performDeletions: true });
   };
-  game.messages = {
-    find: fn => messages.find(fn) ?? null, filter: fn => messages.filter(fn), get: id => messages.find(m => m.id === id) ?? null,
-    get contents() { return messages.slice(); }
-  };
-  globalThis.ChatMessage = { create: async data => env.message(data) };
+  Hooks.on("updateActor", mirror);
+  Hooks.on("updateToken", mirror);
 
-  const uuids = new Map();
-  globalThis.fromUuid = async uuid => uuids.get(uuid) ?? null;
-  globalThis.fromUuidSync = uuid => uuids.get(uuid) ?? null;
+  /** A scene, not on the canvas until env.onCanvas. Dark, no global light, token vision on. */
+  const kitScene = env.scene;
+  env.scene = (over = {}) => kitScene({
+    name: "Test Scene", tokenVision: true, folder: null, active: false,
+    environment: { darknessLevel: 1, globalLight: { enabled: false } }, ...over, view: false
+  });
 
-  const scenes = coll([]);
-  game.scenes = Object.assign(scenes, { viewed: null });
-  /** A scene. Tokens made with env.token(scene) join scene.tokens. */
-  env.scene = (over = {}) => {
-    const scene = {
-    id: `s${scenes.length}`, name: "Test Scene", grid: { units: "ft" }, isView: false, tokenVision: true, folder: null,
-    environment: { darknessLevel: 1, globalLight: { enabled: false } },
-    getFlag: () => undefined, update: async c => merge(scene, c),
-    tokens: coll([]), ...over
-    };
-    scenes.push(scene);
-    return scene;
-  };
-
-  let tokens = 0;
   /**
-   * A linked token whose actor has items and effects.
-   * items: [{ id, name, type, system }]; senses / source: actor sense ranges, derived and stored.
+   * A linked token whose actor has items and effects, on its own scene unless scene is given.
+   * items: item data ({ id, name, type, system, effects }); senses: the actor's derived sense ranges;
+   * source: the stored ones (actor._source); owners: user ids with OWNER on the actor.
    */
-  env.token = ({ items = [], senses = {}, source = {}, scene = null, id = null, owners = [] } = {}) => {
-    const tid = id ?? `t${tokens++}`;
-    const parent = scene ?? env.scene();
-    const list = coll(items.map(makeItem));
-    const effects = coll([]);
-    const ownership = Object.fromEntries(owners.map(u => [u, 3]));
-    const actor = {
-      id: `a${tid}`, name: "Test Hero", type: "character", hasPlayerOwner: owners.length > 0, ownership,
-      system: { attributes: { senses: { ranges: { darkvision: 0, ...senses } }, attunement: { value: 0, max: 3 } }, details: {} },
-      _source: { system: { attributes: { senses: { ranges: { ...source } } } } },
-      items: list, effects,
-      testUserPermission: user => user?.isGM || ownership[user?.id] >= 3,
-      get isOwner() { return this.testUserPermission(game.user); },
-      getActiveTokens: () => [token],
-      update: async changes => merge(actor, changes),
-      createEmbeddedDocuments: async (type, docs) => {
-        for (const d of docs) {
-          const e = { id: `e${effects.length}`, ...d, getFlag: (ns, k) => d.flags?.[ns]?.[k], delete: async () => { effects.splice(effects.indexOf(e), 1); }, update: async c => merge(e, c) };
-          effects.push(e);
-        }
-        return docs;
-      }
-    };
-    for (const it of list) it.parent = actor;
-    const flags = {};
-    const token = {
-      uuid: `Scene.${parent.id}.Token.${tid}`, id: tid, name: "Test Hero", actor, isLinked: true, elevation: 0, parent,
-      get isOwner() { return actor.isOwner; },
-      light: { bright: 0, dim: 0, angle: 360 }, sight: { enabled: true, range: 0, visionMode: "basic" }, detectionModes: {},
-      getFlag: (ns, k) => flags[k], unsetFlag: async (ns, k) => { delete flags[k]; },
-      update: async changes => {
-        for (const [k, v] of Object.entries(changes)) {
-          if (k.startsWith(`flags.${MODULE_ID}.`)) flags[k.split(".").pop()] = v;
-          else if (k === "light") { Object.assign(token.light, v); Object.assign(token._source.light, v); }
-          else { setPath(token, k, v); setPath(token._source, k, v); }
-        }
-      }
-    };
-    token._source = { light: { ...token.light }, sight: { ...token.sight } };
-    parent.tokens.push(token);
-    uuids.set(token.uuid, token);
+  const kitToken = env.token;
+  env.token = ({ items = [], senses = {}, source = {}, scene = null, id = undefined, owners = [] } = {}) => {
+    const actor = env.actor({
+      name: "Test Hero", type: "character", owners,
+      items: items.map(d => ({ ...d, system: { quantity: 1, ...d.system } })),
+      system: { attributes: { senses: { ranges: { darkvision: 0, ...senses } }, attunement: { value: 0, max: 3 } }, details: {} }
+    });
+    keep(actor);
+    actor._source.system.attributes.senses.ranges = { ...source };
+    const token = kitToken(scene ?? env.scene(), actor, {
+      ...(id ? { _id: id } : {}), name: "Test Hero",
+      light: { bright: 0, dim: 0, angle: 360 }, sight: { enabled: true, range: 0, visionMode: "basic" }, detectionModes: {}
+    });
+    keep(token);
     return token;
+  };
+
+  /** A chat card made through ChatMessage.create by a user (default the GM), so its hooks fire as in Foundry. */
+  env.card = async (data, by = "gm") => {
+    const me = game.user.id;
+    env.setUser(by);
+    try { return await ChatMessage.create(data); } finally { env.setUser(me); }
   };
 
   /**
@@ -134,29 +102,29 @@ export function setup(o = {}) {
    */
   env.onCanvas = (token, { light = false, darkness = false, level = 1 } = {}) => {
     const tested = [];
-    token.parent.isView = true;
-    token.object = { getCenterPoint: p => ({ x: p.x + 50, y: p.y + 50 }) };
     const answer = (v, p) => (typeof v === "function" ? v(p) : v);
-    globalThis.canvas = {
-      ready: true, scene: token.parent,
-      effects: {
-        getDarknessLevel: () => level,
-        testInsideLight: p => { tested.push(p); return answer(light, p); },
-        testInsideDarkness: p => answer(darkness, p)
-      }
+    const canvas = env.view(token.parent);
+    // KIT-GAP: placeable getCenterPoint and canvas.effects (light and darkness tests) are not in the kit.
+    const get = canvas.tokens.get;
+    canvas.tokens.get = tid => {
+      const p = get(tid);
+      if (p) p.getCenterPoint ??= at => ({ x: at.x + 50, y: at.y + 50 });
+      return p;
+    };
+    canvas.effects = {
+      getDarknessLevel: () => level,
+      testInsideLight: p => { tested.push(p); return answer(light, p); },
+      testInsideDarkness: p => answer(darkness, p)
     };
     return tested;
   };
+  /** No scene on the canvas: the light test cannot run. */
+  env.offCanvas = () => {
+    game.scenes.viewed = null;
+    globalThis.canvas = { ready: false, scene: null, tokens: { placeables: [], controlled: [], get: () => undefined } };
+  };
 
   return env;
-}
-
-function makeItem(data) {
-  const effects = coll([]);
-  const item = { id: data.id, name: data.name, type: data.type ?? "loot", img: "x.webp", system: { quantity: 1, ...data.system }, effects, created: [] };
-  item.update = async changes => merge(item, changes);
-  item.createEmbeddedDocuments = async (type, docs) => { item.created.push(...docs); return docs; };
-  return item;
 }
 
 /** Log entries the kit's logger stub recorded, for this module. */

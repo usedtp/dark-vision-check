@@ -21,9 +21,8 @@ test("acting(): the installed copy acts, a dry-run copy takes over, then hands b
   delete globalThis.darkVisionCheckDryRun;
 });
 
-test("dryRunSetup: the branch copy's hooks and api act during the run, the installed copy's after", async () => {
+test("dryRunSetup: the branch copy's hooks and api act during the run, the installed copy's after", async t => {
   const env = setup();
-  globalThis.canvas = {};
   globalThis.game.modules.get = (orig => id => (id === "dark-vision-check" ? (globalThis.dvcModule ??= { id, active: true }) : orig(id)))(game.modules.get);
   (await import("../scripts/settings.mjs")).registerSettings();
   await import("../scripts/main.mjs");
@@ -33,7 +32,6 @@ test("dryRunSetup: the branch copy's hooks and api act during the run, the insta
   assert.ok(installedApi, "installed api set at init");
 
   const dir = mkdtempSync(join(tmpdir(), "dvc-branch-"));
-  const realSet = globalThis.setTimeout;
   try {
     cpSync(new URL("../scripts/", import.meta.url), dir, { recursive: true });
     const p = join(dir, "check.mjs");
@@ -44,8 +42,7 @@ test("dryRunSetup: the branch copy's hooks and api act during the run, the insta
     globalThis.branchRuns = 0;
     const branch = await import(pathToFileURL(join(dir, "selftest.mjs")).href);
 
-    let scheduled = 0;
-    globalThis.setTimeout = () => { scheduled++; return 0; };
+    const timer = t.mock.method(globalThis, "setTimeout");   // faked by setup; this counts scheduled checks
     const token = env.token();
     const run = await branch.dryRunSetup();
     assert.equal(typeof run.suite, "function");
@@ -54,17 +51,16 @@ test("dryRunSetup: the branch copy's hooks and api act during the run, the insta
 
     Hooks.callAll("createToken", token);
     assert.equal(globalThis.branchRuns, 1, "branch copy acted");
-    assert.equal(scheduled, 1, "only one copy scheduled a check");
+    assert.equal(timer.mock.callCount(), 1, "only one copy scheduled a check");
 
     await run.cleanup();
     assert.equal(mod.api, installedApi);
     globalThis.branchRuns = 0;
-    scheduled = 0;
+    timer.mock.resetCalls();
     Hooks.callAll("createToken", token);
     assert.equal(globalThis.branchRuns, 0, "the branch stays quiet after its run");
-    assert.equal(scheduled, 1, "installed copy scheduled the check");
+    assert.equal(timer.mock.callCount(), 1, "installed copy scheduled the check");
   } finally {
-    globalThis.setTimeout = realSet;
     rmSync(dir, { recursive: true, force: true });
     delete globalThis.branchRuns;
     delete globalThis.dvcModule;
