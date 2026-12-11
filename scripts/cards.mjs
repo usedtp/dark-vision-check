@@ -55,7 +55,42 @@ export const sameOption = (a, b) => !!a && !!b && a.kind === b.kind && (a.itemId
 /** A key that picks a problem out of a fresh check: its code and what the fix targets. */
 export const problemKey = p => [p.code, p.fix?.itemId ?? p.fix?.effectId ?? p.fix?.mode ?? p.fix?.sense ?? ""].join(":");
 
-export const findPrompt = tokenUuid => game.messages.find(m => flagOf(m, "kind") === "prompt" && flagOf(m, "tokenUuid") === tokenUuid && trusted(m)) ?? null;
+/*
+ * Open prompts by token: tokenUuid -> message id (DV-6). Hot hooks (token, actor, item and effect updates) look here
+ * instead of scanning the whole chat log. Filled from the log once, then kept by the chat hooks and by postPrompt.
+ */
+const prompts = new Map();
+let seeded = false;
+const isPrompt = m => flagOf(m, "kind") === "prompt" && typeof flagOf(m, "tokenUuid") === "string" && trusted(m);
+
+function seed() {
+  if (seeded || !game.messages) return;
+  seeded = true;
+  for (const m of game.messages.contents ?? []) if (isPrompt(m)) prompts.set(flagOf(m, "tokenUuid"), m.id);
+}
+
+/** True when some token has a prompt open. Cheap: hot hooks call it before doing anything else. */
+export function anyPrompt() {
+  seed();
+  return prompts.size > 0;
+}
+
+export function findPrompt(tokenUuid) {
+  seed();
+  const id = prompts.get(tokenUuid);
+  if (!id) return null;
+  const m = game.messages.get(id);
+  if (m && isPrompt(m) && flagOf(m, "tokenUuid") === tokenUuid) return m;
+  prompts.delete(tokenUuid);
+  return null;
+}
+
+/** Delete a prompt card and drop it from the index. */
+export async function closePrompt(message) {
+  const uuid = flagOf(message, "tokenUuid");
+  if (prompts.get(uuid) === message.id) prompts.delete(uuid);
+  await message.delete();
+}
 
 /** The card a player gets when their token cannot see in the dark. */
 export async function postPrompt(tokenDoc, result, sig) {
@@ -73,10 +108,12 @@ export async function postPrompt(tokenDoc, result, sig) {
     <div class="dvc-buttons dvc-gm">${btn("override", overrideLabel(), { token: uuid, icon: "fa-solid fa-eye" })}${btn("recheck", L("card.recheck"), { token: uuid, icon: "fa-solid fa-rotate" })}</div>
     ${reportRow(uuid)}
   </div>`;
-  return ChatMessage.create({
+  const message = await ChatMessage.create({
     content, speaker: { alias: L("title") }, whisper: recipients(tokenDoc),
     flags: { [MODULE_ID]: { kind: "prompt", tokenUuid: uuid, options: opts.map(optionRef), sig } }
   });
+  if (message?.id) prompts.set(uuid, message.id);
+  return message;
 }
 
 function sensesText(result) {
@@ -95,6 +132,8 @@ function statusText(row) {
 /** The GM's report: one line per token, its problems, and the buttons to fix or override. */
 export async function postReport(scene, rows, { sceneOverride = false, unlit = false } = {}) {
   const mode = cfg.fixMode;
+  // In auto mode a world setting is never changed unseen, so setting-sync keeps its Fix button (DV-7).
+  const canFix = p => !!p.fix && (mode === "button" || (mode === "auto" && p.fix.type === "setting-sync"));
   const body = rows.map((row, i) => {
     const r = row.result;
     const uuid = row.tokenDoc.uuid;
@@ -104,7 +143,7 @@ export async function postReport(scene, rows, { sceneOverride = false, unlit = f
     const notes = [];
     for (const text of row.fixed ?? []) notes.push(`<li class="dvc-fixed"><i class="fa-solid fa-check"></i> ${esc(text)}</li>`);
     row.result.problems.forEach((p, j) => {
-      const fixBtn = (mode === "button" && p.fix) ? btn("fix", L("card.fix"), { token: uuid, idx: `${i}.${j}` }) : "";
+      const fixBtn = canFix(p) ? btn("fix", L("card.fix"), { token: uuid, idx: `${i}.${j}` }) : "";
       notes.push(`<li>${esc(L(`problem.${p.code}`, p.data))} ${fixBtn}</li>`);
     });
     if (r.tremorOnly) notes.push(`<li class="dvc-note">${esc(L(r.tremorCounts ? "report.tremorCounts" : "report.tremorOnly", { range: r.senses.tremorsense }))}</li>`);
@@ -113,7 +152,7 @@ export async function postReport(scene, rows, { sceneOverride = false, unlit = f
       <td>${esc(sensesText(r))}</td><td>${esc(where)}</td><td>${esc(statusText(row))}</td></tr>
       <tr class="dvc-sub"><td colspan="4">${notes.length ? `<ul>${notes.join("")}</ul>` : ""}<div class="dvc-buttons">${ovr}</div></td></tr>`;
   }).join("");
-  const anyFix = mode === "button" && rows.some(row => row.result.problems.some(p => p.fix));
+  const anyFix = mode === "button" && rows.some(row => row.result.problems.some(canFix));
   const content = `<div class="dvc-card dvc-reportcard">
     <h3><i class="fa-solid fa-eye-low-vision"></i> ${esc(L("report.title", { scene: scene.name }))}</h3>
     ${sceneOverride ? `<p class="dvc-note">${esc(L("report.sceneOverrideOn"))}</p>` : ""}
@@ -143,6 +182,11 @@ export function postNote(tokenDoc, text) {
  * Handlers get ids from the card (an option ref, a problem key, token uuids) and work out what to do from a fresh check.
  */
 export function registerCards(handlers) {
+  onHook("createChatMessage", message => { if (isPrompt(message)) prompts.set(flagOf(message, "tokenUuid"), message.id); });
+  onHook("deleteChatMessage", message => {
+    const uuid = flagOf(message, "tokenUuid");
+    if (uuid && prompts.get(uuid) === message.id) prompts.delete(uuid);
+  });
   onHook("renderChatMessageHTML", (message, html) => {
     try {
       if (!flagOf(message, "kind") || !trusted(message)) return;

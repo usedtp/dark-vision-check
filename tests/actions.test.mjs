@@ -6,7 +6,8 @@ import { setup, logged } from "./helpers/env.mjs";
 const env = setup();
 const { lightItem, extinguish, setOverride, clearOverride, applyFix, doOption } = await import("../scripts/actions.mjs");
 const { checkToken, runToken } = await import("../scripts/check.mjs");
-const { findPrompt } = await import("../scripts/cards.mjs");
+const { findPrompt, registerCards } = await import("../scripts/cards.mjs");
+registerCards({});   // keeps the prompt index current as cards are made and deleted
 
 test("Lighting a torch with upkeep off: light on, nothing used up, no burn timer.", async () => {
   const token = env.token({ items: [{ id: "torch", name: "Torch", system: { quantity: 2, identifier: "torch" } }] });

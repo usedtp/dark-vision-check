@@ -4,7 +4,7 @@ import { onHook } from "./copy.mjs";
 import { evaluate, signature } from "./rules.mjs";
 import { snapshot, inScope, sceneUnlit, FLAG_LIT } from "./snapshot.mjs";
 import { applyFix, doOption, extinguish, setOverride, clearOverride, hasOverride, setSceneOverride, sceneOverridden } from "./actions.mjs";
-import { L, postPrompt, postReport, postNote, findPrompt, registerCards, sameOption, problemKey } from "./cards.mjs";
+import { L, postPrompt, postReport, postNote, findPrompt, closePrompt, anyPrompt, registerCards, sameOption, problemKey } from "./cards.mjs";
 
 /* Runs the check and reacts to the triggers. Everything here runs in the active GM's browser. */
 
@@ -20,10 +20,16 @@ export function checkToken(tokenDoc) {
   return { tokenDoc, snap, result, fixed: [] };
 }
 
+/*
+ * Fixes the GM sees first stay off auto: setting-sync changes a dnd5e world setting, so it is a report button only
+ * (DV-7). Rows are fixed one at a time, so linked actors never get racing updates.
+ */
+const MANUAL_ONLY = new Set(["setting-sync"]);
+
 async function autoFix(row) {
   let changed = false;
   for (const p of row.result.problems) {
-    if (!p.fix) continue;
+    if (!p.fix || MANUAL_ONLY.has(p.fix.type)) continue;
     const key = `${row.tokenDoc.uuid}:${p.code}:${JSON.stringify(p.fix)}`;
     if (tried.has(key)) continue;
     tried.add(key);
@@ -45,7 +51,7 @@ async function syncPrompt(row) {
   const { tokenDoc, result } = row;
   const open = findPrompt(tokenDoc.uuid);
   if (!result.needsPrompt || sceneOverridden(tokenDoc.parent)) {
-    if (open) await open.delete();
+    if (open) await closePrompt(open);
     return;
   }
   // The scene is not on this browser's canvas, so lights and darkness at the spot are unknown (DV-2). Send nothing new
@@ -53,14 +59,18 @@ async function syncPrompt(row) {
   if (!result.envKnown) return;
   const sig = signature(result);
   if (open?.getFlag(MODULE_ID, "sig") === sig) return;
-  if (open) await open.delete();
+  if (open) await closePrompt(open);
   await postPrompt(tokenDoc, result, sig);
   log().info("prompt sent", { token: tokenDoc.name, options: result.options.map(o => `${o.kind}:${o.name}${o.blocked ? ` (${o.blocked})` : ""}`) });
 }
 
 async function process(scene, tokenDocs, { manual = false, whole = true } = {}) {
   let rows = tokenDocs.filter(t => t.actor).map(checkToken);
-  if (cfg.fixMode === "auto") rows = await Promise.all(rows.map(autoFix));
+  if (cfg.fixMode === "auto") {
+    const fixedRows = [];
+    for (const row of rows) fixedRows.push(await autoFix(row));
+    rows = fixedRows;
+  }
   for (const row of rows) await syncPrompt(row);
 
   const anyFixed = rows.some(r => r.fixed.length);
@@ -149,7 +159,18 @@ async function burnOut() {
 }
 
 export function registerChecks() {
-  const gm = fn => (...args) => { if (isActiveGM()) log().guard("trigger", () => fn(...args)); };
+  // Plain try/catch, not log().guard: these run on busy hooks, and a throw should log once, not toast each time (DV-6).
+  const gm = fn => (...args) => {
+    if (!isActiveGM()) return;
+    try {
+      const out = fn(...args);
+      if (out?.catch) out.catch(err => log().error("trigger failed", err));
+    } catch (err) {
+      log().error("trigger failed", err);
+    }
+  };
+  // Hot hooks only matter while a prompt is open. Leave before anything else when none is (DV-6).
+  const ifPrompts = fn => { const wrapped = gm(fn); return (...args) => { if (anyPrompt()) wrapped(...args); }; };
 
   onHook("canvasReady", gm(() => { if (cfg.autoScene && canvas.scene) sceneLater(canvas.scene); }));
   onHook("updateScene", gm((scene, changes) => {
@@ -160,15 +181,15 @@ export function registerChecks() {
   onHook("moveToken", gm(tokenDoc => { if (cfg.autoMove) tokenLater(tokenDoc); }));
 
   // Once a prompt is open, keep it current: close it when the token can see, refresh it when the options change.
-  onHook("updateToken", gm((tokenDoc, changes) => {
+  onHook("updateToken", ifPrompts((tokenDoc, changes) => {
     if (("light" in changes || "sight" in changes || "flags" in changes) && findPrompt(tokenDoc.uuid)) tokenLater(tokenDoc);
   }));
-  onHook("updateActor", gm(actor => promptedTokens(actor).forEach(tokenLater)));
+  onHook("updateActor", ifPrompts(actor => promptedTokens(actor).forEach(tokenLater)));
   for (const hook of ["createItem", "updateItem", "deleteItem"]) {
-    onHook(hook, gm(item => promptedTokens(item.parent).forEach(tokenLater)));
+    onHook(hook, ifPrompts(item => promptedTokens(item.parent).forEach(tokenLater)));
   }
   for (const hook of ["createActiveEffect", "updateActiveEffect", "deleteActiveEffect"]) {
-    onHook(hook, gm(effect => promptedTokens(effect.parent?.documentName === "Item" ? effect.parent.parent : effect.parent).forEach(tokenLater)));
+    onHook(hook, ifPrompts(effect => promptedTokens(effect.parent?.documentName === "Item" ? effect.parent.parent : effect.parent).forEach(tokenLater)));
   }
   onHook("updateWorldTime", gm(() => burnOut()));
 
@@ -243,11 +264,16 @@ export const cardHandlers = {
   fixAll: async (scene, tokenUuids) => {
     if (!gmOnly()) return null;
     if (!scene) throw new Error("this report is out of date");
+    const worldDone = new Set();   // a world-wide fix (setting-sync) runs once per press, not once per token (DV-7)
     for (const uuid of tokenUuids) {
       const tokenDoc = typeof uuid === "string" ? await fromUuid(uuid) : null;
       if (!tokenDoc?.actor || tokenDoc.parent !== scene) continue;
       for (const p of checkToken(tokenDoc).result.problems) {
         if (!p.fix) continue;
+        if (MANUAL_ONLY.has(p.fix.type)) {
+          if (worldDone.has(p.fix.type)) continue;
+          worldDone.add(p.fix.type);
+        }
         try { await applyFix(tokenDoc, p.fix); } catch (err) { log().error(`fix ${p.code} failed`, err, { token: tokenDoc.name }); }
       }
     }
