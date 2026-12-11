@@ -2,14 +2,14 @@
 
 Foundry VTT v14 (build 370) and dnd5e 6.1.0. Checks that every character can see in the dark the way the 2024 rules say, and prompts the ones who cannot.
 
-Requires **usedtp Logger** 1.1.2 or newer (installed automatically as a dependency).
+Requires **usedtp Logger** 1.9.0 or newer (installed automatically as a dependency).
 
 ## Install
 Manifest URL: `https://github.com/usedtp/dark-vision-check/releases/latest/download/module.json`
 
 ## What it does
 1. **Checks the setup.** For each token: species Darkvision against the 2024 PHB, the senses on the sheet, token vision, sight range and detection modes.
-2. **Fixes what is wrong** (or reports it, per the setting).
+2. **Fixes what is wrong** (or reports it, per the setting). Turning on dnd5e's sense-to-vision sync changes a world setting, so it is never done on its own: the report gives it a Fix button.
 3. **Prompts a character who cannot see.** A token in Darkness with no Darkvision, Blindsight or Truesight gets a chat card, whispered to its player and the GM, with one button per thing on the sheet that would help.
 4. **Lets the DM override.**
 

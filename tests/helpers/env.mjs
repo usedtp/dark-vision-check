@@ -49,9 +49,10 @@ export function setup(o = {}) {
     const m = {
       ...structuredClone(data), id: `m${n++}`, author,
       getFlag: (ns, k) => m.flags?.[ns]?.[k],
-      delete: async () => { const i = messages.indexOf(m); if (i >= 0) messages.splice(i, 1); }
+      delete: async () => { const i = messages.indexOf(m); if (i >= 0) { messages.splice(i, 1); Hooks.callAll("deleteChatMessage", m); } }
     };
     messages.push(m);
+    Hooks.callAll("createChatMessage", m);
     return m;
   };
   game.messages = {

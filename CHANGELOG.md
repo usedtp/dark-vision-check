@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.1
+- Auto-fix no longer turns on dnd5e's sense-to-vision sync by itself. It changes a world setting, so the report gives it a Fix button, and Fix all sets it once however many tokens need it.
+- Auto-fix works through tokens one at a time.
+- Open prompt cards are kept in an index, so token, actor, item and effect updates no longer scan the chat log, and do nothing at all when no prompt is open.
+- More tests: light and darkness at a spot, which tokens are checked, and when a report is posted.
+- README: usedtp Logger 1.9.0 or newer is required (since 1.4.0).
+
 ## 1.5.0
 - usedtp Logger dry run: a branch of this module can be tested in a live world before it is merged. While the dry run lasts only the branch copy acts; afterwards only the installed copy does. Dry-run a branch only in a world that runs 1.5.0 or newer.
 - Self-test is split into features (dark, card, torch, goggles, override, tremorsense, fixes), so one can be rerun alone. A new step presses the torch button on a real prompt card.

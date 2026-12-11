@@ -29,3 +29,9 @@ One line each: what happens, what to do, date, how checked. Shared usedtp facts 
 - Bug: during a usedtp Logger dry run the installed copy and the branch copy both registered hooks, so every token change ran two checks and could post two cards. Source: review DV-5 pattern seen in light-cantrip 1.7.x. Fix: scripts/copy.mjs gates every hook with acting(); only one copy acts at a time.
 - Bug: self-test cleanup deleted any chat card with our flag, so a player-forged card could make the GM's cleanup act on it. Source: 1.2.0 review of cards (DV-1). Fix: cleanup only touches trusted() cards.
 - A dry run can only hand over to a copy that knows the handshake, so dry-run a branch only in a world already on 1.5.0 or newer.
+
+## Lows (1.5.1)
+- Bug: with Fix mode on auto, a scene load set dnd5e's senseVisionSync world setting once per token, all at once, and the GM never saw it first. Source: review DV-7. Fix: setting-sync is button-only; Fix all dedupes world fixes; auto-fix runs tokens in order.
+- Bug: every token flag change (any module) and every actor, item and effect change scanned the whole chat log for prompts, wrapped in log().guard. Source: review DV-6. Fix: a tokenUuid -> message id index kept by postPrompt and the chat hooks; hot hooks return before anything else when no prompt is open; triggers use plain try/catch.
+- Test kit: the helper's env.message now fires createChatMessage and deleteChatMessage like Foundry, so code that keeps an index sees cards made in tests.
+- README still said usedtp Logger 1.1.2 after 1.4.0 raised the minimum to 1.9.0. Check the README requirement line whenever module.json's minimum changes.
