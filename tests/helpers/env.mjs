@@ -58,13 +58,19 @@ export function setup(o = {}) {
   globalThis.fromUuid = async uuid => uuids.get(uuid) ?? null;
   globalThis.fromUuidSync = uuid => uuids.get(uuid) ?? null;
 
+  const scenes = coll([]);
+  game.scenes = Object.assign(scenes, { viewed: null, filter: fn => scenes.filter(fn) });
   /** A scene. Tokens made with env.token(scene) join scene.tokens. */
-  env.scene = (over = {}) => ({
-    id: "s", name: "Test Scene", grid: { units: "ft" }, isView: false, tokenVision: true, folder: null,
+  env.scene = (over = {}) => {
+    const scene = {
+    id: `s${scenes.length}`, name: "Test Scene", grid: { units: "ft" }, isView: false, tokenVision: true, folder: null,
     environment: { darknessLevel: 1, globalLight: { enabled: false } },
-    getFlag: () => undefined, update: async c => merge(env.lastScene, c),
+    getFlag: () => undefined, update: async c => merge(scene, c),
     tokens: coll([]), ...over
-  });
+    };
+    scenes.push(scene);
+    return scene;
+  };
 
   let tokens = 0;
   /**
@@ -74,7 +80,6 @@ export function setup(o = {}) {
   env.token = ({ items = [], senses = {}, source = {}, scene = null, id = null, owners = [] } = {}) => {
     const tid = id ?? `t${tokens++}`;
     const parent = scene ?? env.scene();
-    env.lastScene = parent;
     const list = coll(items.map(makeItem));
     const effects = coll([]);
     const ownership = Object.fromEntries(owners.map(u => [u, 3]));

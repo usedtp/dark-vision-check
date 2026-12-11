@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0
+- Security: card buttons work only on cards a GM made. A player could post a chat message that looked like this module's report or prompt; a GM pressing Fix, Fix all or an option on it changed whatever that message named. Such cards now get no working buttons.
+- Cards keep only ids (token, item, effect, problem). Each button works out what to do from a fresh check at the moment it is pressed, so an old card cannot apply a fix or option that no longer fits. A stale button says the card is out of date.
+- GM buttons (override, clear override, scene override, recheck, light the scene, Fix, Fix all) refuse in a player's browser.
+- Fix all touches only tokens on the report's own scene.
+
 ## 1.1.3
 - Self-test only: finds items and walls by name or position, not by the order they were made in. No change to the module.
 

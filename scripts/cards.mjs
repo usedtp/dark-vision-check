@@ -41,7 +41,20 @@ export function overrideLabel() {
   return L("card.overrideRange", { range: cfg.overrideRange });
 }
 
-export const findPrompt = tokenUuid => game.messages.find(m => flagOf(m, "kind") === "prompt" && flagOf(m, "tokenUuid") === tokenUuid) ?? null;
+/** Who made a card. v14 names it author; older data used user. */
+export const authorOf = message => message?.author ?? message?.user ?? null;
+
+/** Only cards a GM made carry buttons. Any player can post a message with this module's flags (DV-1). */
+export const trusted = message => !!authorOf(message)?.isGM;
+
+/** Ids that pick an option out of a fresh check. Cards keep only these, never what the option does. */
+export const optionRef = o => ({ kind: o.kind, itemId: o.itemId ?? null, effectId: o.effectId ?? null });
+export const sameOption = (a, b) => !!a && !!b && a.kind === b.kind && (a.itemId ?? null) === (b.itemId ?? null) && (a.effectId ?? null) === (b.effectId ?? null);
+
+/** A key that picks a problem out of a fresh check: its code and what the fix targets. */
+export const problemKey = p => [p.code, p.fix?.itemId ?? p.fix?.effectId ?? p.fix?.mode ?? p.fix?.sense ?? ""].join(":");
+
+export const findPrompt = tokenUuid => game.messages.find(m => flagOf(m, "kind") === "prompt" && flagOf(m, "tokenUuid") === tokenUuid && trusted(m)) ?? null;
 
 /** The card a player gets when their token cannot see in the dark. */
 export async function postPrompt(tokenDoc, result, sig) {
@@ -61,7 +74,7 @@ export async function postPrompt(tokenDoc, result, sig) {
   </div>`;
   return ChatMessage.create({
     content, speaker: { alias: L("title") }, whisper: recipients(tokenDoc),
-    flags: { [MODULE_ID]: { kind: "prompt", tokenUuid: uuid, options: opts, sig } }
+    flags: { [MODULE_ID]: { kind: "prompt", tokenUuid: uuid, options: opts.map(optionRef), sig } }
   });
 }
 
@@ -112,10 +125,10 @@ export async function postReport(scene, rows, { sceneOverride = false, unlit = f
     </div>
     ${reportRow()}
   </div>`;
-  for (const old of game.messages.filter(m => flagOf(m, "kind") === "report" && flagOf(m, "sceneId") === scene.id)) await old.delete();
+  for (const old of game.messages.filter(m => flagOf(m, "kind") === "report" && flagOf(m, "sceneId") === scene.id && trusted(m))) await old.delete();
   return ChatMessage.create({
     content, speaker: { alias: L("title") }, whisper: gmIds(),
-    flags: { [MODULE_ID]: { kind: "report", sceneId: scene.id, rows: rows.map(row => ({ tokenUuid: row.tokenDoc.uuid, problems: row.result.problems })) } }
+    flags: { [MODULE_ID]: { kind: "report", sceneId: scene.id, rows: rows.map(row => ({ tokenUuid: row.tokenDoc.uuid, problems: row.result.problems.map(problemKey) })) } }
   });
 }
 
@@ -125,12 +138,13 @@ export function postNote(tokenDoc, text) {
 }
 
 /**
- * Wire the buttons on every card. handlers: { option, override, clearOverride, fix, fixAll, sceneOverride, recheck }.
+ * Wire the buttons on every card a GM made. handlers: { option, override, clearOverride, fix, fixAll, sceneOverride, recheck }.
+ * Handlers get ids from the card (an option ref, a problem key, token uuids) and work out what to do from a fresh check.
  */
 export function registerCards(handlers) {
   Hooks.on("renderChatMessageHTML", (message, html) => {
     try {
-      if (!flagOf(message, "kind")) return;
+      if (!flagOf(message, "kind") || !trusted(message)) return;
       if (!game.user.isGM) html.querySelectorAll(".dvc-gm").forEach(el => el.remove());
       html.querySelectorAll("[data-dvc]").forEach(el => el.addEventListener("click", ev => {
         ev.preventDefault();
@@ -149,10 +163,10 @@ export function registerCards(handlers) {
           if (action === "recheck") return handlers.recheck(tokenDoc, message);
           if (action === "scene-override") return handlers.sceneOverride(game.scenes.get(flagOf(message, "sceneId")), message);
           if (action === "fix-scene") return handlers.fixScene(game.scenes.get(flagOf(message, "sceneId")), message);
-          if (action === "fix-all") return handlers.fixAll(game.scenes.get(flagOf(message, "sceneId")), flagOf(message, "rows") ?? [], message);
+          if (action === "fix-all") return handlers.fixAll(game.scenes.get(flagOf(message, "sceneId")), (flagOf(message, "rows") ?? []).map(r => r?.tokenUuid), message);
           if (action === "fix") {
             const [i, j] = String(idx).split(".").map(Number);
-            return handlers.fix(tokenDoc, flagOf(message, "rows")?.[i]?.problems?.[j]?.fix, message);
+            return handlers.fix(tokenDoc, flagOf(message, "rows")?.[i]?.problems?.[j], message);
           }
           return null;
         }, { action, token });
