@@ -31,6 +31,12 @@ export function setup(o = {}) {
     me: o.me ?? "gm",
     settings
   });
+  // usedtp Logger's global API as the module calls it: forModule (the template adapter) and the sandbox test.
+  const loggerApi = game.modules.get("usedtp-logger").api;
+  globalThis.UsedtpLogger = {
+    forModule: (id, opts) => loggerApi.register(id, opts),
+    selfTest: { isSandbox: doc => doc?.folder?.name === "usedtp self-test" || doc?.parent?.folder?.name === "usedtp self-test" }
+  };
   game.users[Symbol.iterator] = () => game.users.contents[Symbol.iterator]();
   game.time = { worldTime: 1000 };
   game.i18n.format = (k, d) => `${k} ${JSON.stringify(d)}`;

@@ -19,3 +19,8 @@ One line each: what happens, what to do, date, how checked. Shared usedtp facts 
 - A prompt goes out only when the light test ran (`envKnown`): check.mjs `syncPrompt` returns early otherwise. Tests that expect a prompt must put the scene on the canvas: `env.onCanvas(token, { light, darkness })` in tests/helpers/env.mjs. (2026-12-11, actions.test.mjs auto-fix test failed until it did)
 - Spell slots: `spellSlot(actor)` reads `system.spells.spellN.value` and `pact.level`. Unverified live against dnd5e 6.0.6 data. (2026-12-11)
 - Test helper bug: `Object.assign(array, { filter: fn => array.filter(fn) })` makes filter call itself forever; arrays already have filter. The light-spell burn-out test failed (stack overflow caught by guard) until removed. (2026-12-11, tests/helpers/env.mjs)
+
+## Logger adapter (1.4.0)
+- scripts/diag.mjs is usedtp-logger templates/diag.mjs with only MODULE_ID and TITLE changed; check-module and tests/diag.test.mjs compare it. Do not add helpers there. The old 60-entry trace ring is gone: logger 1.9.0 adds the module's recent calls to a report. (2026-12-11)
+- Self-test scenes: `UsedtpLogger.selfTest.isSandbox(scene)` (logger 1.8.1+), in check.mjs `isSelfTestScene`. The test helper's stub of it checks the folder name. (2026-12-11)
+- tests/helpers/env.mjs sets `globalThis.UsedtpLogger.forModule` to the kit's logger stub; entries land in `env.logged`. (2026-12-11)
