@@ -1,5 +1,6 @@
 import { MODULE_ID, cfg } from "./settings.mjs";
 import { log } from "./diag.mjs";
+import { onHook } from "./copy.mjs";
 import { evaluate, signature } from "./rules.mjs";
 import { snapshot, inScope, sceneUnlit, FLAG_LIT } from "./snapshot.mjs";
 import { applyFix, doOption, extinguish, setOverride, clearOverride, hasOverride, setSceneOverride, sceneOverridden } from "./actions.mjs";
@@ -150,26 +151,26 @@ async function burnOut() {
 export function registerChecks() {
   const gm = fn => (...args) => { if (isActiveGM()) log().guard("trigger", () => fn(...args)); };
 
-  Hooks.on("canvasReady", gm(() => { if (cfg.autoScene && canvas.scene) sceneLater(canvas.scene); }));
-  Hooks.on("updateScene", gm((scene, changes) => {
+  onHook("canvasReady", gm(() => { if (cfg.autoScene && canvas.scene) sceneLater(canvas.scene); }));
+  onHook("updateScene", gm((scene, changes) => {
     if (!cfg.autoScene) return;
     if (changes.active === true || "environment" in changes) sceneLater(scene);
   }));
-  Hooks.on("createToken", gm(tokenDoc => { if (cfg.autoScene) tokenLater(tokenDoc); }));
-  Hooks.on("moveToken", gm(tokenDoc => { if (cfg.autoMove) tokenLater(tokenDoc); }));
+  onHook("createToken", gm(tokenDoc => { if (cfg.autoScene) tokenLater(tokenDoc); }));
+  onHook("moveToken", gm(tokenDoc => { if (cfg.autoMove) tokenLater(tokenDoc); }));
 
   // Once a prompt is open, keep it current: close it when the token can see, refresh it when the options change.
-  Hooks.on("updateToken", gm((tokenDoc, changes) => {
+  onHook("updateToken", gm((tokenDoc, changes) => {
     if (("light" in changes || "sight" in changes || "flags" in changes) && findPrompt(tokenDoc.uuid)) tokenLater(tokenDoc);
   }));
-  Hooks.on("updateActor", gm(actor => promptedTokens(actor).forEach(tokenLater)));
+  onHook("updateActor", gm(actor => promptedTokens(actor).forEach(tokenLater)));
   for (const hook of ["createItem", "updateItem", "deleteItem"]) {
-    Hooks.on(hook, gm(item => promptedTokens(item.parent).forEach(tokenLater)));
+    onHook(hook, gm(item => promptedTokens(item.parent).forEach(tokenLater)));
   }
   for (const hook of ["createActiveEffect", "updateActiveEffect", "deleteActiveEffect"]) {
-    Hooks.on(hook, gm(effect => promptedTokens(effect.parent?.documentName === "Item" ? effect.parent.parent : effect.parent).forEach(tokenLater)));
+    onHook(hook, gm(effect => promptedTokens(effect.parent?.documentName === "Item" ? effect.parent.parent : effect.parent).forEach(tokenLater)));
   }
-  Hooks.on("updateWorldTime", gm(() => burnOut()));
+  onHook("updateWorldTime", gm(() => burnOut()));
 
   registerCards(cardHandlers);
 }

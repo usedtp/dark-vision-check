@@ -24,3 +24,8 @@ One line each: what happens, what to do, date, how checked. Shared usedtp facts 
 - scripts/diag.mjs is usedtp-logger templates/diag.mjs with only MODULE_ID and TITLE changed; check-module and tests/diag.test.mjs compare it. Do not add helpers there. The old 60-entry trace ring is gone: logger 1.9.0 adds the module's recent calls to a report. (2026-12-11)
 - Self-test scenes: `UsedtpLogger.selfTest.isSandbox(scene)` (logger 1.8.1+), in check.mjs `isSelfTestScene`. The test helper's stub of it checks the folder name. (2026-12-11)
 - tests/helpers/env.mjs sets `globalThis.UsedtpLogger.forModule` to the kit's logger stub; entries land in `env.logged`. (2026-12-11)
+
+## Dry run and self-test (1.5.0)
+- Bug: during a usedtp Logger dry run the installed copy and the branch copy both registered hooks, so every token change ran two checks and could post two cards. Source: review DV-5 pattern seen in light-cantrip 1.7.x. Fix: scripts/copy.mjs gates every hook with acting(); only one copy acts at a time.
+- Bug: self-test cleanup deleted any chat card with our flag, so a player-forged card could make the GM's cleanup act on it. Source: 1.2.0 review of cards (DV-1). Fix: cleanup only touches trusted() cards.
+- A dry run can only hand over to a copy that knows the handshake, so dry-run a branch only in a world already on 1.5.0 or newer.
