@@ -129,8 +129,25 @@ function statusText(row) {
   return r.tremorOnly ? L("report.blindTremor") : L("report.blind");
 }
 
-/** The GM's report: one line per token, its problems, and the buttons to fix or override. */
-export async function postReport(scene, rows, { sceneOverride = false, unlit = false } = {}) {
+/** The party summary at the top of a dark scene's report: who sees, who needs light, what light the party has. */
+export function summaryHtml(summary) {
+  if (!summary) return "";
+  const list = parts => (parts.length ? parts.map(esc).join(", ") : esc(L("summary.none")));
+  const see = summary.see.map(s => `${s.name} (${L(`sense.${s.sense}`)} ${s.range})`);
+  const need = summary.need.map(n => (n.tremorOnly ? `${n.name} (${L("summary.tremorOnly")})` : n.name));
+  const carried = summary.carried.map(c => L(`summary.${c.quantity > 1 ? "light-items" : c.kind}`, { item: c.item, name: c.name, qty: c.quantity }));
+  const lit = summary.lit.map(l => L("summary.litBy", { item: l.item, name: l.name }));
+  const line = (key, parts, cls = "") => `<p${cls ? ` class="${cls}"` : ""}><b>${esc(L(`summary.${key}`))}:</b> ${list(parts)}</p>`;
+  return `<div class="dvc-summary">
+    ${line("see", see)}
+    ${line("need", need, summary.need.length ? "dvc-need" : "")}
+    ${line("carried", carried, summary.need.length && !summary.carried.length && !summary.lit.length ? "dvc-need" : "")}
+    ${summary.lit.length ? line("lit", lit) : ""}
+  </div>`;
+}
+
+/** The GM's report: one line per token, its problems, and the buttons to fix or override. summary: partySummary() on a dark scene. */
+export async function postReport(scene, rows, { sceneOverride = false, unlit = false, summary = null } = {}) {
   const mode = cfg.fixMode;
   // In auto mode a world setting is never changed unseen, so setting-sync keeps its Fix button (DV-7).
   const canFix = p => !!p.fix && (mode === "button" || (mode === "auto" && p.fix.type === "setting-sync"));
@@ -155,6 +172,7 @@ export async function postReport(scene, rows, { sceneOverride = false, unlit = f
   const anyFix = mode === "button" && rows.some(row => row.result.problems.some(canFix));
   const content = `<div class="dvc-card dvc-reportcard">
     <h3><i class="fa-solid fa-eye-low-vision"></i> ${esc(L("report.title", { scene: scene.name }))}</h3>
+    ${summaryHtml(summary)}
     ${sceneOverride ? `<p class="dvc-note">${esc(L("report.sceneOverrideOn"))}</p>` : ""}
     ${unlit ? `<p class="dvc-scene">${esc(L("report.sceneUnlit"))} ${btn("fix-scene", L("card.fixScene"), { icon: "fa-solid fa-sun" })}</p>` : ""}
     ${rows.length ? `<table><thead><tr><th>${esc(L("report.token"))}</th><th>${esc(L("report.senses"))}</th><th>${esc(L("report.here"))}</th><th>${esc(L("report.status"))}</th></tr></thead><tbody>${body}</tbody></table>` : `<p>${esc(L("report.none"))}</p>`}

@@ -5,13 +5,15 @@ import { findPrompt, trusted } from "./cards.mjs";
 import { startDryRun } from "./copy.mjs";
 import { api as branchApi } from "./api.mjs";
 import { fixtureData, saveFixtures } from "./fixtures.mjs";
+import { partySummary } from "./rules.mjs";
+import { sceneDark, snapshot } from "./snapshot.mjs";
 import { log } from "./diag.mjs";
 
 /*
  * Live self-test, run by usedtp Logger in the GM's browser once per module version.
  * On a pitch-dark scene: a test human cannot see, lights a torch, puts on Goggles of Night, gets a DM override.
  * A test dwarf has 120 ft from its species, and a wrong value on the sheet is found and fixed.
- * Features (run one with the dry run's `only`): dark, card, torch, goggles, override, tremorsense, fixes, fixtures.
+ * Features (run one with the dry run's `only`): dark, card, torch, goggles, override, tremorsense, fixes, summary, fixtures.
  * Every feature starts from the human in the dark with nothing lit, and leaves it that way.
  */
 
@@ -169,6 +171,24 @@ export async function suite(t) {
       t.ok(p?.fix, "problem found with a fix");
       await applyFix(dwarfTok, p.fix);
       t.ok(dwarfTok.sight.enabled, "vision back on");
+    });
+  });
+
+  await t.feature("summary", async () => {
+    await t.step("party summary on real data: the dwarf sees, the human needs light and carries the torch", async () => {
+      const scene = humanTok.parent;
+      t.ok(sceneDark(scene), "the self-test scene counts as dark");
+      const entry = tok => { const r = verdict(tok); return { name: r.name, result: r, items: snapshot(tok).items, lit: null }; };
+      const s = partySummary([entry(dwarfTok), entry(humanTok)]);
+      t.ok(s.see.some(x => x.name === dwarfTok.name && x.sense === "darkvision" && x.range === 120), `dwarf sees by Darkvision 120 (got ${JSON.stringify(s.see)})`);
+      t.ok(s.need.some(x => x.name === humanTok.name), `human needs light (got ${JSON.stringify(s.need)})`);
+      t.ok(s.carried.some(x => x.item === torch.name && x.name === humanTok.name && x.quantity >= 1), `torch carried (got ${JSON.stringify(s.carried)})`);
+      await scene.update({ "environment.darknessLevel": 0 });
+      try {
+        await t.waitFor(() => !sceneDark(scene), { message: "not dark at darkness 0" });
+      } finally {
+        await scene.update({ "environment.darknessLevel": 1 });
+      }
     });
   });
 

@@ -1,8 +1,8 @@
 import { MODULE_ID, cfg } from "./settings.mjs";
 import { log } from "./diag.mjs";
 import { onHook } from "./copy.mjs";
-import { evaluate, signature } from "./rules.mjs";
-import { snapshot, inScope, sceneUnlit, FLAG_LIT } from "./snapshot.mjs";
+import { evaluate, signature, partySummary } from "./rules.mjs";
+import { snapshot, inScope, sceneUnlit, sceneDark, FLAG_LIT } from "./snapshot.mjs";
 import { applyFix, doOption, extinguish, setOverride, clearOverride, hasOverride, setSceneOverride, sceneOverridden } from "./actions.mjs";
 import { L, postPrompt, postReport, postNote, findPrompt, closePrompt, anyPrompt, registerCards, sameOption, problemKey } from "./cards.mjs";
 
@@ -75,17 +75,32 @@ async function process(scene, tokenDocs, { manual = false, whole = true } = {}) 
 
   const anyFixed = rows.some(r => r.fixed.length);
   const unlit = sceneUnlit(scene);
-  const overridden = { sceneOverride: sceneOverridden(scene), unlit };
+  const extra = { sceneOverride: sceneOverridden(scene), unlit };
   if (!whole) {
     // One token moved or changed: only a fix is worth a report.
-    if (anyFixed) await postReport(scene, sceneRows(scene, rows[0]), overridden);
+    if (anyFixed) {
+      const all = sceneRows(scene, rows[0]);
+      await postReport(scene, all, { ...extra, summary: summaryFor(scene, all) });
+    }
     return rows;
   }
-  const sig = JSON.stringify([unlit, rows.map(r => [r.tokenDoc.id, r.result.problems.map(p => p.code), r.result.needsPrompt])]);
-  const news = ((unlit && rows.length) || rows.some(r => r.result.problems.length || r.result.needsPrompt)) && lastReport.get(scene.id) !== sig;
-  if (manual || anyFixed || news) await postReport(scene, rows, overridden);
+  const summary = summaryFor(scene, rows);
+  const sig = JSON.stringify([unlit, !!summary, rows.map(r => [r.tokenDoc.id, r.result.problems.map(p => p.code), r.result.needsPrompt])]);
+  const news = ((unlit && rows.length) || summary || rows.some(r => r.result.problems.length || r.result.needsPrompt)) && lastReport.get(scene.id) !== sig;
+  if (manual || anyFixed || news) await postReport(scene, rows, { ...extra, summary });
   lastReport.set(scene.id, sig);
   return rows;
+}
+
+/**
+ * The party summary for a dark scene, or null. The party is the player-owned tokens among the rows checked. A scene
+ * under the GM's scene override needs none: everyone sees there.
+ */
+function summaryFor(scene, rows) {
+  if (cfg.darkSummary === false || sceneOverridden(scene) || !sceneDark(scene)) return null;
+  const party = rows.filter(r => r.tokenDoc.actor?.hasPlayerOwner);
+  if (!party.length) return null;
+  return partySummary(party.map(r => ({ name: r.result.name, result: r.result, items: r.snap.items, lit: r.snap.token?.lit })));
 }
 
 /** Rows for the whole scene, reusing one row that was just processed. */
@@ -175,6 +190,8 @@ export function registerChecks() {
   onHook("canvasReady", gm(() => { if (cfg.autoScene && canvas.scene) sceneLater(canvas.scene); }));
   onHook("updateScene", gm((scene, changes) => {
     if (!cfg.autoScene) return;
+    // A scene the GM activates gets a fresh report, so a dark scene opens with its party summary every time.
+    if (changes.active === true) lastReport.delete(scene.id);
     if (changes.active === true || "environment" in changes) sceneLater(scene);
   }));
   onHook("createToken", gm(tokenDoc => { if (cfg.autoScene) tokenLater(tokenDoc); }));

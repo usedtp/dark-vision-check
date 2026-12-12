@@ -14,3 +14,6 @@
 .dvc-card .dvc-report button { flex: 0 0 auto; width: auto; line-height: 1.4; padding: 0 6px; }
 .dvc-card .dvc-scene { border-left: 3px solid #9a6700; padding-left: 6px; }
 .dvc-card .dvc-scene button { display: inline-block; width: auto; line-height: 1.3; padding: 0 6px; }
+.dvc-card .dvc-summary { border-left: 3px solid #4a6fa5; padding-left: 6px; margin: 4px 0; }
+.dvc-card .dvc-summary p { margin: 2px 0; }
+.dvc-card .dvc-summary .dvc-need { color: #b3261e; }
