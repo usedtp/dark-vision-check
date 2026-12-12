@@ -2,7 +2,7 @@ import { MODULE_ID, cfg } from "./settings.mjs";
 import { log } from "./diag.mjs";
 import { onHook } from "./copy.mjs";
 import { evaluate, signature, partySummary } from "./rules.mjs";
-import { snapshot, inScope, sceneUnlit, sceneDark, FLAG_LIT } from "./snapshot.mjs";
+import { snapshot, inScope, sceneUnlit, sceneDark, isCastDarkness, FLAG_LIT } from "./snapshot.mjs";
 import { applyFix, doOption, extinguish, setOverride, clearOverride, hasOverride, setSceneOverride, sceneOverridden } from "./actions.mjs";
 import { L, postPrompt, postReport, postNote, postDropped, settleDropped, findPrompt, closePrompt, anyPrompt, registerCards, sameOption, problemKey } from "./cards.mjs";
 import { FLAG_DROPPED, isUnconsciousEffect, isUnconscious, tokensOf, dropLight, giveBack, putOut } from "./drop.mjs";
@@ -215,6 +215,10 @@ export function registerChecks() {
     if (changes.active === true || "environment" in changes) sceneLater(scene);
   }));
   onHook("createToken", gm(tokenDoc => { if (cfg.autoScene) tokenLater(tokenDoc); }));
+  // dnd5e's Darkness spell, cast, moved or ended: its area (a Region) makes magical Darkness, so check the scene again.
+  for (const hook of ["createRegion", "updateRegion", "deleteRegion"]) {
+    onHook(hook, gm(region => { if (cfg.autoScene && region?.parent && isCastDarkness(region)) sceneLater(region.parent); }));
+  }
   onHook("moveToken", gm(tokenDoc => { if (cfg.autoMove) tokenLater(tokenDoc); }));
 
   // Once a prompt is open, keep it current: close it when the token can see, refresh it when the options change.

@@ -9,7 +9,9 @@
   "scripts/fixtures.mjs": 100,
   "scripts/main.mjs": 92,
   "scripts/rules.mjs": 100,
-  "scripts/selftest.mjs": 7,
+  "scripts/selftest-castdarkness.mjs": 4,
+  "scripts/selftest-devilsight.mjs": 4,
+  "scripts/selftest.mjs": 8,
   "scripts/settings.mjs": 100,
   "scripts/snapshot.mjs": 96
 }

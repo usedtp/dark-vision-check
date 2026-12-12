@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.0
+- New: casting dnd5e's own Darkness spell now makes magical Darkness for this module (2024 PHB: Darkvision can't see through it). dnd5e 6.1.2 makes only the spell's 15-foot area on the map; a token inside it with Darkvision alone is prompted for light, while Devil's Sight and the other exceptions still see. The module knows the spell by its identifier "darkness" (or the area's name if the spell was deleted) and never changes or removes the area. Casting, moving or ending it checks the scene again. Other spells' areas and hand-drawn areas are not Darkness.
+- Live self-test: new step "castdarkness" casts dnd5e's real Darkness spell over the test Dwarf, checks its Darkvision is blocked, removes the area and checks it sees again.
+
 ## 1.8.3
 - Live self-test: new step "devilsight". It puts a darkness source over a test Warlock, checks the Warlock is prompted for light, then gives it Devil's Sight (dnd5e's own item when the compendium has one) and checks it sees with no prompt. This replaces a check done by hand.
 - Corrected in the README: casting dnd5e's Darkness spell places only its 15-foot area (dnd5e 6.1.2 data), not a darkness source. A token counts as in magical Darkness once the GM places a darkness light over that area.

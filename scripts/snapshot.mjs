@@ -73,7 +73,8 @@ export function environment(tokenDoc) {
     darkness = canvas.effects.getDarknessLevel(point);
     inLight = canvas.effects.testInsideLight(point, { condition: s => !(Global && s instanceof Global) });
     // A darkness source (the Darkness spell, or the GM's magical darkness) at the token's spot.
-    magicDark = canvas.effects.testInsideDarkness?.(point) === true;
+    // dnd5e's own Darkness spell, cast: only its area on the map (a Region), no darkness source.
+    magicDark = canvas.effects.testInsideDarkness?.(point) === true || inCastDarkness(scene, point);
   }
   const gl = env.globalLight ?? {};
   const globalLit = !!gl.enabled && darkness >= (gl.darkness?.min ?? 0) && darkness <= (gl.darkness?.max ?? 1);
@@ -82,6 +83,39 @@ export function environment(tokenDoc) {
   const ownLight = (Number(tokenDoc.light?.dim) || 0) > 0 || (Number(tokenDoc.light?.bright) || 0) > 0;
   const lit = globalLit || daylight || inLight === true || ownLight;
   return { dark: !lit, lit, darkness, globalLit, daylight, inLight, ownLight, magicDark, known: onCanvas };
+}
+
+/**
+ * Is this Region the area of a cast Darkness spell? dnd5e 6.1.2 (module/canvas/template-placement.mjs) draws a cast
+ * spell's area as a Region named "<spell name> [<user>]" with the spell in flags.dnd5e.item, and makes no darkness.
+ * The spell is found by its identifier "darkness"; when it is gone (a deleted scroll or spell), by the Region's name.
+ */
+export function isCastDarkness(region) {
+  const uuid = region?.flags?.dnd5e?.item;
+  if (!uuid) return false;
+  let item = null;
+  try { item = fromUuidSync(uuid, { strict: false }); } catch { item = null; }
+  if (item) return (item.system?.identifier || String(item.name ?? "").toLowerCase()) === "darkness";
+  return /^Darkness \[/.test(region.name ?? "");
+}
+
+/**
+ * Is a point (pixels, elevation in grid units) inside a cast Darkness's 15-ft sphere on this scene? Its circle shapes
+ * hold the centre and radius in pixels. dnd5e sets no height on the area, so with no finite bottom it counts at
+ * every elevation. Read only; the area is never changed.
+ */
+export function inCastDarkness(scene, point) {
+  const perPx = (Number(scene?.grid?.distance) || 5) / (Number(scene?.grid?.size) || 100);
+  for (const r of scene?.regions ?? []) {
+    if (!isCastDarkness(r)) continue;
+    const bottom = Number(r.elevation?.bottom);
+    const dz = Number.isFinite(bottom) ? (Number(point.elevation) || 0) - bottom : 0;
+    for (const sh of r.shapes ?? []) {
+      if (sh.type !== "circle") continue;
+      if (Math.hypot((point.x - sh.x) * perPx, (point.y - sh.y) * perPx, dz) <= (Number(sh.radius) || 0) * perPx) return true;
+    }
+  }
+  return false;
 }
 
 /** A daylight scene with Global Illumination off: by the rules everyone sees, but Foundry shows players black. */
