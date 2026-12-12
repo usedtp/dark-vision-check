@@ -35,7 +35,8 @@ export function setup(o = {}) {
   const env = installWorld({
     users: o.users ?? [{ id: "gm", name: "GM", isGM: true }, { id: "p1", name: "Player 1" }],
     me: o.me ?? "gm",
-    settings
+    settings,
+    modules: { [MODULE_ID]: { id: MODULE_ID, active: true, title: "Dark Vision Check" } }   // main.mjs puts its api here at init
   });
   if (!timersOn) { mock.timers.enable({ apis: ["setTimeout"] }); timersOn = true; }
   /** Move the fake clock on and let the checks it starts finish. */
