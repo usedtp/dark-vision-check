@@ -1,13 +1,13 @@
 {
-  "scripts/actions.mjs": 77,
-  "scripts/api.mjs": 88,
+  "scripts/actions.mjs": 99,
+  "scripts/api.mjs": 100,
   "scripts/cards.mjs": 95,
-  "scripts/check.mjs": 86,
+  "scripts/check.mjs": 96,
   "scripts/copy.mjs": 100,
   "scripts/diag.mjs": 100,
-  "scripts/main.mjs": 46,
+  "scripts/main.mjs": 92,
   "scripts/rules.mjs": 100,
   "scripts/selftest.mjs": 6,
   "scripts/settings.mjs": 100,
-  "scripts/snapshot.mjs": 91
+  "scripts/snapshot.mjs": 93
 }
