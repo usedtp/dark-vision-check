@@ -1,10 +1,11 @@
 {
   "scripts/actions.mjs": 99,
   "scripts/api.mjs": 100,
-  "scripts/cards.mjs": 95,
+  "scripts/cards.mjs": 96,
   "scripts/check.mjs": 98,
   "scripts/copy.mjs": 100,
   "scripts/diag.mjs": 100,
+  "scripts/drop.mjs": 100,
   "scripts/fixtures.mjs": 100,
   "scripts/main.mjs": 92,
   "scripts/rules.mjs": 100,

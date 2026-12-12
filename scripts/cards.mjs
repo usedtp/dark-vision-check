@@ -12,7 +12,7 @@ const flagOf = (message, key) => message.getFlag(MODULE_ID, key);
 
 function recipients(tokenDoc) {
   const ids = new Set(gmIds());
-  if (cfg.notifyPlayers) {
+  if (cfg.notifyPlayers && tokenDoc?.actor) {
     for (const u of game.users) if (!u.isGM && tokenDoc.actor?.testUserPermission(u, "OWNER")) ids.add(u.id);
   }
   return [...ids];
@@ -190,13 +190,37 @@ export async function postReport(scene, rows, { sceneOverride = false, unlit = f
   });
 }
 
+/**
+ * The card when an Unconscious creature drops its light: whispered to the GM and the token's owners. Only the GM gets
+ * the buttons: give it back, or put it out. The card names the scene light by uuid; the buttons act only on a light
+ * this module dropped.
+ */
+export function postDropped(tokenDoc, light, item) {
+  const content = `<div class="dvc-card">
+    <h3><i class="fa-solid fa-fire"></i> ${esc(L("drop.title", { name: tokenDoc.name, item }))}</h3>
+    <p>${esc(L("drop.body", { name: tokenDoc.name, item }))}</p>
+    <div class="dvc-buttons dvc-gm">${btn("pickup", L("drop.giveBack", { name: tokenDoc.name }), { token: tokenDoc.uuid, icon: "fa-solid fa-hand" })}${btn("putout", L("drop.putOut"), { icon: "fa-solid fa-fire-extinguisher" })}</div>
+    ${reportRow(tokenDoc.uuid)}
+  </div>`;
+  return ChatMessage.create({
+    content, speaker: { alias: L("title") }, whisper: recipients(tokenDoc),
+    flags: { [MODULE_ID]: { kind: "dropped", tokenUuid: tokenDoc.uuid, lightUuid: light.uuid } }
+  });
+}
+
+/** Turn a dropped-light card into a plain line once its light is given back or put out, so no button is left. */
+export function settleDropped(message, text) {
+  return message.update({ content: `<div class="dvc-card"><p>${esc(text)}</p></div>`, [`flags.${MODULE_ID}.kind`]: "dropped-done" });
+}
+
 /** A one-line whisper, for a light that burned out. */
 export function postNote(tokenDoc, text) {
   return ChatMessage.create({ content: `<div class="dvc-card"><p>${esc(text)}</p></div>`, speaker: { alias: L("title") }, whisper: recipients(tokenDoc), flags: { [MODULE_ID]: { kind: "note" } } });
 }
 
 /**
- * Wire the buttons on every card a GM made. handlers: { option, override, clearOverride, fix, fixAll, sceneOverride, recheck }.
+ * Wire the buttons on every card a GM made. handlers: { option, override, clearOverride, fix, fixAll, sceneOverride, recheck,
+ * fixScene, giveBack, putOut }.
  * Handlers get ids from the card (an option ref, a problem key, token uuids) and work out what to do from a fresh check.
  */
 export function registerCards(handlers) {
@@ -227,6 +251,11 @@ export function registerCards(handlers) {
           if (action === "scene-override") return handlers.sceneOverride(game.scenes.get(flagOf(message, "sceneId")), message);
           if (action === "fix-scene") return handlers.fixScene(game.scenes.get(flagOf(message, "sceneId")), message);
           if (action === "fix-all") return handlers.fixAll(game.scenes.get(flagOf(message, "sceneId")), (flagOf(message, "rows") ?? []).map(r => r?.tokenUuid), message);
+          if (action === "pickup" || action === "putout") {
+            const uuid = flagOf(message, "lightUuid");
+            const light = typeof uuid === "string" ? await fromUuid(uuid) : null;
+            return action === "pickup" ? handlers.giveBack(light, message) : handlers.putOut(light, message);
+          }
           if (action === "fix") {
             const [i, j] = String(idx).split(".").map(Number);
             return handlers.fix(tokenDoc, flagOf(message, "rows")?.[i]?.problems?.[j], message);

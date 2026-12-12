@@ -4,7 +4,8 @@ import { onHook } from "./copy.mjs";
 import { evaluate, signature, partySummary } from "./rules.mjs";
 import { snapshot, inScope, sceneUnlit, sceneDark, FLAG_LIT } from "./snapshot.mjs";
 import { applyFix, doOption, extinguish, setOverride, clearOverride, hasOverride, setSceneOverride, sceneOverridden } from "./actions.mjs";
-import { L, postPrompt, postReport, postNote, findPrompt, closePrompt, anyPrompt, registerCards, sameOption, problemKey } from "./cards.mjs";
+import { L, postPrompt, postReport, postNote, postDropped, settleDropped, findPrompt, closePrompt, anyPrompt, registerCards, sameOption, problemKey } from "./cards.mjs";
+import { FLAG_DROPPED, isUnconsciousEffect, isUnconscious, tokensOf, dropLight, giveBack, putOut } from "./drop.mjs";
 
 /* Runs the check and reacts to the triggers. Everything here runs in the active GM's browser. */
 
@@ -50,7 +51,8 @@ async function autoFix(row) {
 async function syncPrompt(row) {
   const { tokenDoc, result } = row;
   const open = findPrompt(tokenDoc.uuid);
-  if (!result.needsPrompt || sceneOverridden(tokenDoc.parent)) {
+  // An Unconscious creature is unaware of its surroundings (PHB): lighting a torch is not something it can do.
+  if (!result.needsPrompt || sceneOverridden(tokenDoc.parent) || isUnconscious(tokenDoc.actor)) {
     if (open) await closePrompt(open);
     return;
   }
@@ -170,6 +172,24 @@ async function burnOut() {
       await postNote(tokenDoc, L("card.burnedOut", { name: tokenDoc.name, item: lit.name }));
       tokenLater(tokenDoc);
     }
+    // A dropped torch or lamp burns down on the ground too (Light Upkeep only; dropped lights are never spells).
+    if (!cfg.lightUpkeep) continue;
+    for (const light of scene.lights ?? []) {
+      const d = light.getFlag(MODULE_ID, FLAG_DROPPED);
+      if (!d?.burn || now < (d.litAt ?? 0) + d.burn) continue;
+      await putOut(light);
+      const owner = typeof d.tokenUuid === "string" ? await fromUuid(d.tokenUuid) : null;
+      await postNote(owner, L("drop.burnedOut", { item: d.name, name: d.by ?? "" }));
+    }
+  }
+}
+
+/** An Unconscious actor drops every held light it carries on active or viewed scenes, and the GM is told. */
+async function dropAll(actor) {
+  for (const tokenDoc of tokensOf(actor)) {
+    const item = tokenDoc.getFlag(MODULE_ID, FLAG_LIT)?.name;
+    const light = await dropLight(tokenDoc);
+    if (light) await postDropped(tokenDoc, light, item);
   }
 }
 
@@ -209,6 +229,15 @@ export function registerChecks() {
     onHook(hook, ifPrompts(effect => promptedTokens(effect.parent?.documentName === "Item" ? effect.parent.parent : effect.parent).forEach(tokenLater)));
   }
   onHook("updateWorldTime", gm(() => burnOut()));
+
+  // PHB Unconscious: the creature drops whatever it is holding. A light falls lit on its square.
+  const downed = effect => {
+    const actor = effect?.parent;
+    if (cfg.dropLights === false || actor?.documentName !== "Actor" || !isUnconsciousEffect(effect)) return null;
+    return dropAll(actor);
+  };
+  onHook("createActiveEffect", gm(downed));
+  onHook("updateActiveEffect", gm((effect, changes) => ("disabled" in (changes ?? {}) ? downed(effect) : null)));
 
   registerCards(cardHandlers);
 }
@@ -270,6 +299,19 @@ export const cardHandlers = {
     await scene.update({ "environment.globalLight.enabled": true });
     log().info("global illumination on", { scene: scene.name });
     return runScene(scene, { manual: true });
+  },
+  giveBack: async (light, message) => {
+    if (!gmOnly()) return null;
+    const out = await giveBack(light);
+    if (!out.ok) return ui.notifications.warn(L(`drop.refused.${out.reason}`, { name: out.tokenDoc?.name ?? "" }));
+    if (message) await settleDropped(message, L("drop.givenBack", { name: out.tokenDoc.name }));
+    return out;
+  },
+  putOut: async (light, message) => {
+    if (!gmOnly()) return null;
+    if (!await putOut(light)) return ui.notifications.warn(L("drop.refused.gone"));
+    if (message) await settleDropped(message, L("drop.wentOut"));
+    return true;
   },
   fix: async (tokenDoc, ref) => {
     if (!gmOnly()) return null;

@@ -35,6 +35,10 @@
         "name": "Light sources use fuel and burn out",
         "hint": "On: a Torch or Candle is used up and burns 1 hour, a Lamp or Lantern uses one flask of Oil and burns 6 hours of game time (2024 PHB). Off: lighting costs nothing and lasts until put out."
       },
+      "dropLights": {
+        "name": "Unconscious creatures drop their light",
+        "hint": "2024 PHB Unconscious: the creature drops whatever it is holding. A Torch, Candle, Lamp, Lantern or Gem of Brightness this module lit falls on the creature's square and stays lit. The GM's card can give it back or put it out. Spell lights, the Driftglobe and glowing weapons stay with the creature."
+      },
       "overrideMode": {
         "name": "DM override gives",
         "hint": "What the Override button does.",
@@ -170,6 +174,21 @@
       "cast": "{item} spell ({name})",
       "scroll": "{item} ({name})",
       "litBy": "{item} ({name})"
+    },
+    "drop": {
+      "title": "{name} dropped the {item}",
+      "body": "{name} fell Unconscious and dropped the {item}. It is still lit on the ground where they fell.",
+      "giveBack": "Give it back to {name}",
+      "putOut": "Put it out",
+      "givenBack": "The light is back in {name}'s hand.",
+      "wentOut": "The dropped light was put out.",
+      "burnedOut": "The {item} that {name} dropped has burned out.",
+      "refused": {
+        "gone": "That light is no longer on the scene.",
+        "noToken": "The creature that dropped it is no longer on the scene.",
+        "unconscious": "{name} is still Unconscious and cannot hold it.",
+        "holding": "{name} already holds a light. Put that one out first."
+      }
     }
   }
 }
