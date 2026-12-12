@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.1
+- GM report: the DM override button shows only on a token that cannot see in the dark by itself. Tokens that already see by Darkvision, Blindsight or Truesight no longer get it.
+- The report buttons at the foot of each card now read "Report a problem to usedtp Logger: Bug / Not what I expected", so they no longer look like an error message.
+
 ## 1.8.0
 - Unconscious creatures drop their light (SRD 5.2: an Unconscious creature drops whatever it is holding). A lit torch, lamp, lantern, candle or Gem of Brightness becomes a scene light on the token's square, still lit, and the token's light goes out. The GM's card has Give it back (once the creature is no longer Unconscious) and Put it out. With Light Upkeep on, the light on the ground still burns out. New setting "Unconscious creatures drop their light", on by default.
 - An Unconscious token is not prompted for light.

@@ -61,3 +61,8 @@ One line each: what happens, what to do, date, how checked. Shared usedtp facts 
 - The kit has no `effect.active`; check `!effect.disabled && !effect.isSuppressed` instead. (2026-12-12, tests/drop.test.mjs)
 - An Unconscious token must not get the light prompt: syncPrompt closes it. Without that skip the prompt reopened the moment the light dropped. (2026-12-12, mutation check: 6 of 9 drop tests fail without the hook and skip)
 - Live only: whether dnd5e 6.x applies Unconscious at 0 HP by itself, and whether a v14 AmbientLight built from the token's light config looks the same. The self-test "drop" step checks the toggle path and the light radii. (2026-12-12, inferred until the live run)
+
+## Report fixes (1.8.1)
+- Bug from the first live run: the GM report put the DM override button on every token, also on ones that already see in the dark. Source: cards.mjs postReport built the button for every row. Now only rows with no sight sense get it. (2026-12-12, tests/summary.test.mjs fails without the fix)
+- The report buttons read "Something wrong? Error / Unexpected"; pasted as text they looked like an error in the card. Not a code fault: they are the usedtp Logger report buttons. Relabelled. (2026-12-12, from the pasted live card)
+- A party member is any player-owned token the check covers, so a real character with an odd token name is listed. Not filtered. (2026-12-12)

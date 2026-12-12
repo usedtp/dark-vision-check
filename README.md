@@ -22,7 +22,7 @@ Manifest URL: `https://github.com/usedtp/dark-vision-check/releases/latest/downl
   - Cast a light spell or Darkvision. The system runs the spell and spends the slot. A leveled spell is blocked when no slot of its level or higher is left.
   - Read a Spell Scroll of one of those spells.
 - **Party summary:** when the GM opens or activates a dark scene, the report starts with who can see in the dark (and by what sense), who needs light, the light the party carries (torches and lamps with their count, light spells, scrolls) and what is lit now. It is posted even when nothing is wrong, once per scene opening. The party is the player-owned tokens the check covers. A scene is dark when its darkness is above the daylight setting and Global Illumination is off or does not reach that darkness.
-- **GM report card:** one line per token (what it sees by, lit or dark here, status), each problem, and buttons: Fix, Fix all, Override, Remove override, Everyone sees on this scene, Check again.
+- **GM report card:** one line per token (what it sees by, lit or dark here, status), each problem, and buttons: Fix, Fix all, Override (only on a token that cannot see in the dark by itself), Remove override, Everyone sees on this scene, Check again.
 - The card closes itself once the token can see.
 - Automatic checks skip scenes in the "usedtp self-test" folder.
 - A GM must be logged in. The checks run in the active GM's browser. The light test needs the GM to be viewing the scene. On any other scene the report says "Not on your canvas" and no new prompt goes to players; the check runs again when the GM views the scene.
@@ -143,7 +143,7 @@ The dnd5e 6.1.0 Darkvision spell ships with an effect that gives 120 ft. The 202
 | Send the prompt to the player | on | off = GM only |
 
 ## Reporting a problem
-- **Error / Unexpected buttons** at the bottom of every card.
+- **Report a problem to usedtp Logger: Bug / Not what I expected** buttons at the bottom of every card.
 - **Anywhere:** Game Settings > Configure Settings > usedtp Logger > Error / Unclear.
 - A report carries the card's options or rows and this browser's last 60 Dark Vision Check steps.
 - GM: read reports in Game Settings > Configure Settings > usedtp Logger > Open logs.

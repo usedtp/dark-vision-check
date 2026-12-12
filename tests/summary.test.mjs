@@ -138,3 +138,14 @@ test("the scene override leaves the summary out", async () => {
   await runScene(scene, { manual: true });
   assert.doesNotMatch(reports(scene)[0].content, /dvc-summary/);
 });
+
+test("the DM override button shows only on tokens that cannot see in the dark", async () => {
+  const scene = env.scene();
+  const sees = clean(scene, { darkvision: 60 });
+  const blind = clean(scene);
+  await runScene(scene, { manual: true });
+  const content = reports(scene)[0].content;
+  const overrideFor = token => content.includes(`data-dvc="override" data-token="${token.uuid}"`);
+  assert.equal(overrideFor(blind), true, "the token that needs light gets the override");
+  assert.equal(overrideFor(sees), false, "the Darkvision token gets none");
+});

@@ -82,9 +82,9 @@
       "recheck": "Check again",
       "fix": "Fix",
       "fixAll": "Fix all",
-      "problem": "Something wrong?",
-      "error": "Error",
-      "unclear": "Unexpected",
+      "problem": "Report a problem to usedtp Logger:",
+      "error": "Bug",
+      "unclear": "Not what I expected",
       "burnedOut": "{name}: the {item} has burned out.",
       "tremor": "Tremorsense {range} ft still outlines creatures touching the ground. It is not sight and shows no map.",
       "fixScene": "Turn on Global Illumination"
