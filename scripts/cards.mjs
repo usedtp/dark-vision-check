@@ -164,10 +164,11 @@ export async function postReport(scene, rows, { sceneOverride = false, unlit = f
       notes.push(`<li>${esc(L(`problem.${p.code}`, p.data))} ${fixBtn}</li>`);
     });
     if (r.tremorOnly) notes.push(`<li class="dvc-note">${esc(L(r.tremorCounts ? "report.tremorCounts" : "report.tremorOnly", { range: r.senses.tremorsense }))}</li>`);
-    const ovr = r.overridden ? btn("clear-override", L("card.clearOverride"), { token: uuid }) : btn("override", overrideLabel(), { token: uuid });
+    // The DM override is for a token that cannot see in the dark by itself; one that already sees gets no button.
+    const ovr = r.overridden ? btn("clear-override", L("card.clearOverride"), { token: uuid }) : r.hasSense ? "" : btn("override", overrideLabel(), { token: uuid });
     return `<tr class="${cls}"><td><b>${esc(r.name)}</b><br><span class="dvc-note">${esc(species)}</span></td>
       <td>${esc(sensesText(r))}</td><td>${esc(where)}</td><td>${esc(statusText(row))}</td></tr>
-      <tr class="dvc-sub"><td colspan="4">${notes.length ? `<ul>${notes.join("")}</ul>` : ""}<div class="dvc-buttons">${ovr}</div></td></tr>`;
+      <tr class="dvc-sub"><td colspan="4">${notes.length ? `<ul>${notes.join("")}</ul>` : ""}${ovr ? `<div class="dvc-buttons">${ovr}</div>` : ""}</td></tr>`;
   }).join("");
   const anyFix = mode === "button" && rows.some(row => row.result.problems.some(canFix));
   const content = `<div class="dvc-card dvc-reportcard">
