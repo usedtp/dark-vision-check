@@ -64,8 +64,16 @@ export const SENSE_ITEMS = [
   { key: "goggles-of-night", words: ["goggles", "night"], senses: { darkvision: 60 }, mode: "add", src: "DMG" },
   { key: "belt-of-dwarvenkind", words: ["belt", "dwarvenkind"], senses: { darkvision: 60 }, mode: "upgrade", src: "DMG" },
   // DMG Robe of Eyes: Darkvision 120 ft and sees Invisible creatures within 120 ft. It is not Truesight.
-  { key: "robe-of-eyes", words: ["robe", "eyes"], senses: { darkvision: 120 }, detection: { seeInvisibility: 120 }, mode: "upgrade", attune: true, src: "DMG" }
+  { key: "robe-of-eyes", words: ["robe", "eyes"], senses: { darkvision: 120 }, detection: { seeInvisibility: 120 }, mode: "upgrade", attune: true, src: "DMG" },
+  // PHB 2024 Eldritch Invocations (Warlock level 2+ and 15+). Devil's Sight sees normally in Darkness, magical or not,
+  // within 120 ft; Foundry has no such sense, so the token gets Darkvision 120 and evaluate() lets it see in magical
+  // Darkness too. "upgrade" never adds twice, so a sheet that already has the range is left as it is.
+  { key: "devils-sight", words: ["devil", "sight"], senses: { darkvision: 120 }, mode: "upgrade", src: "PHB" },
+  { key: "witch-sight", words: ["witch", "sight"], senses: { truesight: 30 }, mode: "upgrade", src: "PHB" }
 ];
+
+/** PHB 2024 Warrior of Shadow (Monk level 3) Shadow Arts: sees within the Darkness it casts with this feature. */
+export const SHADOW_ARTS = "shadow-arts";
 
 export const slug = s => String(s ?? "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
@@ -225,6 +233,12 @@ export function evaluate(snap, opts = {}) {
   const ownMagicLight = !!lit && (!!lit.spell || !!LIGHT_ITEMS.find(l => l.key === lit.key)?.magic);
   const via = [];
   for (const k of ["darkvision", "blindsight", "truesight"]) if (senses[k] > 0 && !(magicDark && k === "darkvision")) via.push({ sense: k, range: senses[k] });
+  // Devil's Sight works in magical Darkness and with no Darkvision on the sheet; Shadow Arts only in its own Darkness,
+  // which the module cannot tell from anyone else's, so the report says so.
+  const devilsSight = items.some(it => senseItemFor(it)?.key === "devils-sight");
+  if (devilsSight && (magicDark || senses.darkvision <= 0)) via.push({ sense: "devilsSight", range: 120 });
+  const shadowArts = magicDark && items.some(it => [slug(it.name), slug(it.identifier)].includes(SHADOW_ARTS));
+  if (shadowArts) via.push({ sense: "shadowArts", range: 0 });
   if (senses.tremorsense > 0 && tremorCounts) via.push({ sense: "tremorsense", range: senses.tremorsense });
   const tremorOnly = senses.tremorsense > 0 && !["darkvision", "blindsight", "truesight"].some(k => senses[k] > 0);
   const overridden = (snap.actorEffects ?? []).some(e => e.override && !e.disabled);
@@ -268,7 +282,7 @@ export function evaluate(snap, opts = {}) {
   const canSee = !dark || hasSense;
   return {
     name: snap.name,
-    senses, expected, via, tremorOnly, tremorCounts, overridden,
+    senses, expected, via, tremorOnly, tremorCounts, overridden, shadowArts,
     dark, lit: !dark && !!(snap.env?.lit || ownMagicLight), envKnown: snap.env?.known !== false, magicDark,
     hasSense, canSee,
     needsPrompt: dark && !hasSense,

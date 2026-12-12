@@ -118,6 +118,7 @@ export async function postPrompt(tokenDoc, result, sig) {
 
 function sensesText(result) {
   const parts = Object.entries(result.senses).filter(([, r]) => r > 0).map(([s, r]) => `${L(`sense.${s}`)} ${r}`);
+  for (const v of result.via ?? []) if (!(v.sense in result.senses)) parts.push(v.range ? `${L(`sense.${v.sense}`)} ${v.range}` : L(`sense.${v.sense}`));
   return parts.length ? parts.join(", ") : L("report.noSense");
 }
 
@@ -133,7 +134,7 @@ function statusText(row) {
 export function summaryHtml(summary) {
   if (!summary) return "";
   const list = parts => (parts.length ? parts.map(esc).join(", ") : esc(L("summary.none")));
-  const see = summary.see.map(s => `${s.name} (${L(`sense.${s.sense}`)} ${s.range})`);
+  const see = summary.see.map(s => `${s.name} (${L(`sense.${s.sense}`)}${s.range ? ` ${s.range}` : ""})`);
   const need = summary.need.map(n => (n.tremorOnly ? `${n.name} (${L("summary.tremorOnly")})` : n.name));
   const carried = summary.carried.map(c => L(`summary.${c.quantity > 1 ? "light-items" : c.kind}`, { item: c.item, name: c.name, qty: c.quantity }));
   const lit = summary.lit.map(l => L("summary.litBy", { item: l.item, name: l.name }));
@@ -163,6 +164,7 @@ export async function postReport(scene, rows, { sceneOverride = false, unlit = f
       const fixBtn = canFix(p) ? btn("fix", L("card.fix"), { token: uuid, idx: `${i}.${j}` }) : "";
       notes.push(`<li>${esc(L(`problem.${p.code}`, p.data))} ${fixBtn}</li>`);
     });
+    if (r.shadowArts) notes.push(`<li class="dvc-note">${esc(L("report.shadowArts"))}</li>`);
     if (r.tremorOnly) notes.push(`<li class="dvc-note">${esc(L(r.tremorCounts ? "report.tremorCounts" : "report.tremorOnly", { range: r.senses.tremorsense }))}</li>`);
     // The DM override is for a token that cannot see in the dark by itself; one that already sees gets no button.
     const ovr = r.overridden ? btn("clear-override", L("card.clearOverride"), { token: uuid }) : r.hasSense ? "" : btn("override", overrideLabel(), { token: uuid });
