@@ -14,11 +14,9 @@ export async function devilSightStep(t, { verdict, proto }) {
     try {
       await t.waitFor(() => verdict(tok).magicDark, { timeout: 15000, message: "the Warlock's spot reads as magical Darkness" });
       t.ok(verdict(tok).needsPrompt, `no Devil's Sight: prompted (${JSON.stringify(verdict(tok).via)})`);
-      let data = null;
-      for (const pack of game.packs.filter(p => p.documentName === "Item" && p.metadata.packageName === "dnd5e")) {
-        const entry = (await pack.getIndex()).find(e => /devil'?s sight/i.test(e.name));
-        if (entry) { data = (await pack.getDocument(entry._id)).toObject(); break; }
-      }
+      // dnd5e's 2024 compendiums only (1.9.1): searching every compendium could take the 2014 invocation.
+      const found = await t.find2024("Item", /devil'?s sight/i);
+      const data = found ? found.toObject() : null;
       [feat] = await warlock.createEmbeddedDocuments("Item", [data ?? { name: "Eldritch Invocation: Devil's Sight", type: "feat" }]);
       await t.waitFor(() => verdict(tok).canSee, { timeout: 15000, message: "the Warlock sees once it has Devil's Sight" });
       const r = verdict(tok);

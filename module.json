@@ -2,7 +2,7 @@
   "id": "dark-vision-check",
   "title": "Dark Vision Check",
   "description": "Checks that every character can see in the dark the way the 2024 rules say: species Darkvision, senses on the token, magic items. A character with none of them is prompted to light a torch, lamp, spell or scroll. The DM can override.",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "authors": [
     {
       "name": "Mick Kitor"
@@ -42,7 +42,7 @@
         "type": "module",
         "manifest": "https://github.com/usedtp/usedtp-logger/releases/latest/download/module.json",
         "compatibility": {
-          "minimum": "1.9.0"
+          "minimum": "1.16.0"
         }
       }
     ]

@@ -222,17 +222,20 @@ check("an item that needs attunement is blocked, never attuned from the card", (
   assert.equal(evaluate(base({ items: [attuned] })).options[0].blocked, null);
 });
 
-check("Robe of Eyes gives Darkvision 120 and See Invisibility, not Truesight", () => {
+check("Robe of Eyes gives Darkvision 120 and Truesight 120 (DMG 2024)", () => {
   const robe = senseItemFor({ name: "Robe of Eyes" });
-  assert.deepEqual(robe.senses, { darkvision: 120 });
-  assert.deepEqual(robe.detection, { seeInvisibility: 120 });
+  // DMG 2024: "You have Darkvision and Truesight, both with a range of 120 feet." The 2014 robe had no Truesight.
+  assert.deepEqual(robe.senses, { darkvision: 120, truesight: 120 });
+  assert.equal(robe.detection, undefined);
+});
+
+check("a Robe of Eyes made for the 2014 rules (Darkvision only) is flagged and the fix adds Truesight 120", () => {
   const worn = item("Robe of Eyes", { type: "equipment", equipped: true, attunement: "required", attuned: true,
     effects: [{ id: "e", name: "Robe", disabled: false, senses: { darkvision: 120 } }] });
-  const r = evaluate(base({ items: [worn], senses: { darkvision: 120, blindsight: 0, tremorsense: 0, truesight: 0 }, token: { sightEnabled: true, sightRange: 120, detection: {} } }));
-  const p = r.problems.find(x => x.fix?.mode === "seeInvisibility");
-  assert.deepEqual(p?.fix, { type: "token-detection", mode: "seeInvisibility", range: 120 });
-  const unattuned = { ...worn, attuned: false };
-  assert.equal(evaluate(base({ items: [unattuned] })).problems.some(x => x.fix?.mode === "seeInvisibility"), false, "not worn: nothing to check");
+  const p = evaluate(base({ items: [worn] })).problems.find(x => x.code === "item-effect-short");
+  assert.deepEqual(p?.fix, { type: "item-effect", itemId: worn.id, senses: { truesight: 120 }, mode: "upgrade", name: "Robe of Eyes" });
+  const full = { ...worn, effects: [{ id: "e", name: "Robe", disabled: false, senses: { darkvision: 120, truesight: 120 } }] };
+  assert.equal(evaluate(base({ items: [full] })).problems.some(x => x.fix?.type === "item-effect"), false, "the 2024 robe: nothing to fix");
 });
 
 check("light spells carry their duration; leveled spells need a slot", () => {

@@ -8,6 +8,7 @@ import { fixtureData, saveFixtures } from "./fixtures.mjs";
 import { partySummary } from "./rules.mjs";
 import { giveBack, droppedFlag, isUnconscious } from "./drop.mjs";
 import { sceneDark, snapshot } from "./snapshot.mjs";
+import { robeStep } from "./selftest-robe.mjs";
 import { log } from "./diag.mjs";
 import { devilSightStep } from "./selftest-devilsight.mjs";
 import { castDarknessStep } from "./selftest-castdarkness.mjs";
@@ -176,6 +177,8 @@ export async function suite(t) {
       await human.update({ "system.attributes.senses.ranges.tremorsense": null });
     });
   });
+
+  await t.feature("robe", () => robeStep(t, { verdict, applyFix, human, humanTok }));
 
   await t.feature("fixes", async () => {
     await t.step("a dwarf has Darkvision 120 from its species and no problems", async () => {

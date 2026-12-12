@@ -58,13 +58,13 @@ export const SIGHT_SPELLS = { "darkvision": { sense: "darkvision", range: DARKVI
 
 /**
  * DMG items that give a sense while worn. Used when the item on the sheet has no effect set up.
- * detection: token detection modes the item gives while worn (Foundry ids), checked on the token.
  */
 export const SENSE_ITEMS = [
   { key: "goggles-of-night", words: ["goggles", "night"], senses: { darkvision: 60 }, mode: "add", src: "DMG" },
   { key: "belt-of-dwarvenkind", words: ["belt", "dwarvenkind"], senses: { darkvision: 60 }, mode: "upgrade", src: "DMG" },
-  // DMG Robe of Eyes: Darkvision 120 ft and sees Invisible creatures within 120 ft. It is not Truesight.
-  { key: "robe-of-eyes", words: ["robe", "eyes"], senses: { darkvision: 120 }, detection: { seeInvisibility: 120 }, mode: "upgrade", attune: true, src: "DMG" },
+  // DMG 2024 Robe of Eyes: "You have Darkvision and Truesight, both with a range of 120 feet." (The 2014 robe had
+  // Darkvision and saw Invisible creatures only; 1.9.1 moved it to the 2024 text.)
+  { key: "robe-of-eyes", words: ["robe", "eyes"], senses: { darkvision: 120, truesight: 120 }, mode: "upgrade", attune: true, src: "DMG" },
   // PHB 2024 Eldritch Invocations (Warlock level 2+ and 15+). Devil's Sight sees normally in Darkness, magical or not,
   // within 120 ft; Foundry has no such sense, so the token gets Darkvision 120 and evaluate() lets it see in magical
   // Darkness too. "upgrade" never adds twice, so a sheet that already has the range is left as it is.
@@ -190,19 +190,17 @@ export function evaluate(snap, opts = {}) {
 
   for (const it of items) {
     const known = senseItemFor(it);
-    if (known && !(it.effects ?? []).some(e => Object.keys(e.senses ?? {}).length)) {
+    if (!known) continue;
+    if (!(it.effects ?? []).some(e => Object.keys(e.senses ?? {}).length)) {
       add("item-no-effect", { item: it.name, senses: known.senses }, { type: "item-effect", itemId: it.id, senses: known.senses, mode: known.mode, name: it.name });
+      continue;
     }
-  }
-  for (const it of items) {
-    const known = senseItemFor(it);
-    const worn = it.equipped !== false && !(it.attunement === "required" && !it.attuned);
-    if (!known?.detection || !worn) continue;
-    for (const [mode, range] of Object.entries(known.detection)) {
-      const d = token.detection?.[mode];
-      if (!d || d.enabled === false || (Number(d.range) || 0) < range) {
-        add("detection-missing", { sense: mode, has: Number(d?.range) || 0, want: range }, { type: "token-detection", mode, range });
-      }
+    // An item whose effects give only some of its senses, such as a Robe of Eyes made for the 2014 rules (no Truesight).
+    const missing = Object.fromEntries(Object.entries(known.senses).filter(([sense, range]) =>
+      !(it.effects ?? []).some(e => e.disabled !== true && (Number(e.senses?.[sense]) || 0) >= range)));
+    if (Object.keys(missing).length) {
+      add("item-effect-short", { item: it.name, senses: Object.entries(missing).map(([k, v]) => `${k} ${v} ft`).join(", ") },
+        { type: "item-effect", itemId: it.id, senses: missing, mode: "upgrade", name: it.name });
     }
   }
   for (const e of snap.actorEffects ?? []) {
