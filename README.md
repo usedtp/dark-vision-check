@@ -77,6 +77,14 @@ A species not in this table is checked against its own item.
 - A spell's light goes out when its duration ends (in game time): Light and Daylight 1 hour, Produce Flame and Flame Blade 10 minutes, Dancing Lights 1 minute. Continual Flame lasts until dispelled. This happens whether Light Upkeep is on or off.
 - Not checked: Continual Flame's 50 GP of ruby dust.
 
+**Class features (2024 PHB, levels 1 to 20)**
+- The module reads senses, features and spell slots from the sheet, never a level number, so it follows the character as it levels.
+- Devil's Sight (Warlock invocation, level 2+): sees normally in Darkness, magical or not, within 120 ft. The token is not prompted, also inside a Darkness spell. If the feature has no effect on the sheet, the report adds Darkvision 120 to it (never on top of a range the sheet already has).
+- Witch Sight (Warlock invocation, level 15+): Truesight 30 ft, set up the same way.
+- Shadow Arts (Warrior of Shadow Monk, level 3): sees inside the Darkness it casts. The module cannot tell whose Darkness a token stands in, so such a token is not prompted inside any Darkness, and the report says to check.
+- Darkvision a class feature adds on top of the species (Umbral Sight, Shadow Arts) is read from the sheet and is never reported as wrong.
+- A leveled light spell needs a slot of its level or higher, Pact Magic slots included: Daylight opens at level 5 for full casters and Warlocks.
+
 **Unconscious (SRD 5.2 condition)**
 - An Unconscious creature drops whatever it is holding. When a token gets the Unconscious condition while a torch, lamp, lantern, candle or Gem of Brightness this module lit is on it, the light becomes a scene light on the token's square, still lit, and the token's own light goes out.
 - A card goes to the GM (and the player when "Send the prompt to the player" is on). Its GM buttons: Give it back (only once the creature is no longer Unconscious and holds no other light) and Put it out.

@@ -66,3 +66,9 @@ One line each: what happens, what to do, date, how checked. Shared usedtp facts 
 - Bug from the first live run: the GM report put the DM override button on every token, also on ones that already see in the dark. Source: cards.mjs postReport built the button for every row. Now only rows with no sight sense get it. (2026-12-12, tests/summary.test.mjs fails without the fix)
 - The report buttons read "Something wrong? Error / Unexpected"; pasted as text they looked like an error in the card. Not a code fault: they are the usedtp Logger report buttons. Relabelled. (2026-12-12, from the pasted live card)
 - A party member is any player-owned token the check covers, so a real character with an odd token name is listed. Not filtered. (2026-12-12)
+
+## Levels 1 to 20 (1.8.2)
+- The module never reads a level number: senses come from dnd5e's derived ranges and spell slots from `system.spells`, so level-gated features count once they are on the sheet. (2026-12-12, audit of rules.mjs and snapshot.mjs)
+- Bug: a Warlock with Devil's Sight was prompted for light inside a Darkness spell, because evaluate() drops Darkvision in magical Darkness and did not know Devil's Sight. Source: rules.mjs evaluate(), written for a level 3 party. Rule: PHB 2024 Devil's Sight "see normally in Dim Light and Darkness, both magical and nonmagical, within 120 feet" (D&D Beyond Warlock page). (2026-12-12, tests/levels.test.mjs fails without the fix)
+- Bug: a Warrior of Shadow monk was prompted inside its own Darkness (Shadow Arts: "You can see within the spell's area when you cast it with this feature", D&D Beyond copy). The module cannot tell whose Darkness it is, so it counts and notes it. (2026-12-12, tests/levels.test.mjs)
+- Sense fixes for class features use mode "upgrade" (max), never "add", so an auto-fix cannot stack on Darkvision dnd5e already gives. Umbral Sight text not confirmed from a fetched page, so it is left to dnd5e. (2026-12-12)

@@ -67,7 +67,9 @@
       "darkvision": "Darkvision",
       "blindsight": "Blindsight",
       "tremorsense": "Tremorsense",
-      "truesight": "Truesight"
+      "truesight": "Truesight",
+      "devilsSight": "Devil's Sight",
+      "shadowArts": "Shadow Arts"
     },
     "card": {
       "cannotSee": "{name} cannot see in the dark",
@@ -157,6 +159,7 @@
       "blind": "Cannot see",
       "overridden": "DM override",
       "tremorOnly": "Tremorsense {range} ft outlines creatures touching the ground. It is not sight, so the token is prompted for light.",
+      "shadowArts": "Shadow Arts: sees only inside a Darkness spell it cast itself. Check whose Darkness this is.",
       "sceneOverrideOn": "Scene override is on: everyone sees, no prompts.",
       "blindTremor": "Cannot see (Tremorsense only)",
       "tremorCounts": "Tremorsense {range} ft only. Counted as able to see because the setting is on.",

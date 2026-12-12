@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.2
+- Levels 1 to 20: Devil's Sight (Warlock, level 2+) now sees in magical Darkness and with no Darkvision on the sheet, so the Warlock is no longer prompted for light inside a Darkness spell. A Devil's Sight feature with no effect gets a Darkvision 120 fix.
+- Witch Sight (Warlock, level 15+) is known: a missing Truesight 30 effect is reported and can be fixed.
+- Shadow Arts (Warrior of Shadow, level 3) sees inside magical Darkness, with a report note that it only sees in its own.
+- Tests at levels 1, 5, 11 and 20 for these and for Daylight's 3rd-level slot.
+
 ## 1.8.1
 - GM report: the DM override button shows only on a token that cannot see in the dark by itself. Tokens that already see by Darkvision, Blindsight or Truesight no longer get it.
 - The report buttons at the foot of each card now read "Report a problem to usedtp Logger: Bug / Not what I expected", so they no longer look like an error message.
