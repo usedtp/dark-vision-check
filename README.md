@@ -93,7 +93,7 @@ A species not in this table is checked against its own item.
 - Only lights this module lit are dropped. A light set on the token by hand is left alone.
 
 **Magical Darkness (2024 PHB, Darkness spell)**
-- A token standing in a darkness source (a darkness light the GM placed, for the Darkness spell or any magical darkness) is in magical Darkness. dnd5e's own Darkness spell places only its 15-foot area when cast (dnd5e 6.1.2 data), not a darkness source, so place a darkness light over that area.
+- A token inside the 15-foot sphere of a cast Darkness spell is in magical Darkness: dnd5e 6.1.2 draws only the spell's area on the map, and the module reads that area (never changes it). Casting, moving or ending the spell's area checks the scene again. A darkness source the GM placed (a darkness light, for any magical darkness) counts too.
 - Darkvision does not see there, and a torch, lamp, lantern or candle does not light it. Blindsight and Truesight still work; so does a magic item's or a spell's light.
 - On the card, options that cannot help there are blocked.
 - If the Light Cantrip module is on, it runs the Light cantrip and this module only casts it.
