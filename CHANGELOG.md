@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.3
+- Live self-test: new step "devilsight". It puts a darkness source over a test Warlock, checks the Warlock is prompted for light, then gives it Devil's Sight (dnd5e's own item when the compendium has one) and checks it sees with no prompt. This replaces a check done by hand.
+- Corrected in the README: casting dnd5e's Darkness spell places only its 15-foot area (dnd5e 6.1.2 data), not a darkness source. A token counts as in magical Darkness once the GM places a darkness light over that area.
+
 ## 1.8.2
 - Levels 1 to 20: Devil's Sight (Warlock, level 2+) now sees in magical Darkness and with no Darkvision on the sheet, so the Warlock is no longer prompted for light inside a Darkness spell. A Devil's Sight feature with no effect gets a Darkvision 120 fix.
 - Witch Sight (Warlock, level 15+) is known: a missing Truesight 30 effect is reported and can be fixed.

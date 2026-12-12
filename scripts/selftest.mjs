@@ -9,12 +9,13 @@ import { partySummary } from "./rules.mjs";
 import { giveBack, droppedFlag, isUnconscious } from "./drop.mjs";
 import { sceneDark, snapshot } from "./snapshot.mjs";
 import { log } from "./diag.mjs";
+import { devilSightStep } from "./selftest-devilsight.mjs";
 
 /*
  * Live self-test, run by usedtp Logger in the GM's browser once per module version.
  * On a pitch-dark scene: a test human cannot see, lights a torch, puts on Goggles of Night, gets a DM override.
  * A test dwarf has 120 ft from its species, and a wrong value on the sheet is found and fixed.
- * Features (run one with the dry run's `only`): dark, card, torch, drop, goggles, override, tremorsense, fixes, summary, fixtures.
+ * Features (run one with the dry run's `only`): dark, card, torch, drop, goggles, override, tremorsense, fixes, devilsight, summary, fixtures.
  * Every feature starts from the human in the dark with nothing lit, and leaves it that way.
  */
 
@@ -200,6 +201,8 @@ export async function suite(t) {
       t.ok(dwarfTok.sight.enabled, "vision back on");
     });
   });
+
+  await t.feature("devilsight", () => devilSightStep(t, { verdict, proto }));
 
   await t.feature("summary", async () => {
     await t.step("party summary on real data: the dwarf sees, the human needs light and carries the torch", async () => {
