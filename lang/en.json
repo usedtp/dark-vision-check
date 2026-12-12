@@ -16,6 +16,10 @@
         "name": "Check when a scene goes dark",
         "hint": "Runs when the GM opens a scene, a scene is activated, its lighting changes, or a token is added."
       },
+      "darkSummary": {
+        "name": "Party summary when a scene is dark",
+        "hint": "When the GM opens or activates a dark scene, the report starts with who can see in the dark, who needs light, and the light the party carries. Posted even when nothing is wrong. The party is the player-owned tokens the check covers."
+      },
       "autoMove": {
         "name": "Check when a token moves",
         "hint": "Checks a token each time it moves, so stepping out of the light prompts the player."
@@ -153,6 +157,19 @@
       "blindTremor": "Cannot see (Tremorsense only)",
       "tremorCounts": "Tremorsense {range} ft only. Counted as able to see because the setting is on.",
       "sceneUnlit": "This scene is in daylight, so nobody is prompted. Global Illumination is off, so Foundry still shows players black where no light reaches."
+    },
+    "summary": {
+      "see": "Can see in the dark",
+      "need": "Need light",
+      "carried": "Light they carry",
+      "lit": "Lit now",
+      "none": "none",
+      "tremorOnly": "Tremorsense only",
+      "light-item": "{item} ({name})",
+      "light-items": "{item} x{qty} ({name})",
+      "cast": "{item} spell ({name})",
+      "scroll": "{item} ({name})",
+      "litBy": "{item} ({name})"
     }
   }
 }

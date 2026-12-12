@@ -91,6 +91,15 @@ export function sceneUnlit(scene) {
   return darkness <= (Number(cfg.daylightBelow) || 0) && !env.globalLight?.enabled && !!scene?.tokenVision;
 }
 
+/** Is the scene dark as a whole: darker than daylight and not lit by Global Illumination. Spots in light do not count. */
+export function sceneDark(scene) {
+  const env = scene?.environment ?? {};
+  const darkness = Number(env.darknessLevel) || 0;
+  if (darkness <= (Number(cfg.daylightBelow) || 0)) return false;
+  const gl = env.globalLight ?? {};
+  return !(gl.enabled && darkness >= (gl.darkness?.min ?? 0) && darkness <= (gl.darkness?.max ?? 1));
+}
+
 export function snapshot(tokenDoc) {
   const actor = tokenDoc.actor;
   const attrs = actor.system?.attributes ?? {};

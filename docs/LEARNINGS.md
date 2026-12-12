@@ -48,3 +48,9 @@ One line each: what happens, what to do, date, how checked. Shared usedtp facts 
 - JSON has no Infinity, and an unlimited sight or detection range is Infinity: fixtures.mjs writes it as the string "Infinity" and `readInfinity` turns it back. (2026-12-12)
 - KIT-GAP: the kit's `toObject()` returns live data, not the stored `_source` Foundry returns, so in Node a capture's stored senses equal the live ones; the round-trip test sets both alike. (2026-12-12)
 - Still live-only (no fixture can stand in): the light and darkness tests at a spot (canvas.effects), the Darkness spell's darkness source, and dnd5e's sense-to-vision sync. (2026-12-12)
+
+## Party summary (1.7.0)
+- A dark scene's report is posted even when nothing is wrong, so the GM sees the party at once. The report signature includes whether a summary is shown, so it still posts once per change; activating a scene clears the scene's last signature in check.mjs so each activation posts afresh. (2026-12-12, tests/summary.test.mjs)
+- Test trap: card text goes through escapeHTML, so i18n data in a test card reads `&quot;qty&quot;:2`, not `"qty":2`. Match the escaped form. (2026-12-12, summary test failed until fixed)
+- Test trap: a token with no senses on a dark scene needs a prompt, and a prompt alone posts a report. To test "no report", give the token Darkvision and a matching sight range, and make it an NPC so "no species" is not a problem. (2026-12-12, summary test failed until fixed)
+- Self-test actors have no player owner, so the live summary step calls `partySummary` on real check results instead of reading the report card. (2026-12-12)

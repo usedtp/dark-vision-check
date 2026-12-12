@@ -281,6 +281,28 @@ const senseWorksInMagicDark = senses => Object.entries(senses ?? {}).some(([k, r
 /** The oil flask to burn for a lamp or lantern, if the actor has one. */
 export const findOil = items => items.find(o => isOil(o) && (o.quantity ?? 1) > 0) ?? null;
 
+/*
+ * The party in the dark, for the GM report when a dark scene opens: who sees, who needs light, and the light the
+ * party carries. entries: [{ name, result (evaluate()), items (snapshot items), lit (the token's lit flag or null) }].
+ * Light counts when the character could light or cast it now; magical Darkness at the spot does not hide it, since
+ * the party moves on. Pure: no Foundry objects.
+ */
+export function partySummary(entries) {
+  const see = [], need = [], carried = [], lit = [];
+  const counts = blocked => !blocked || blocked === "magic-darkness";
+  for (const { name, result, items = [], lit: litNow = null } of entries) {
+    if (result.hasSense) see.push({ name, sense: result.via[0].sense, range: result.via[0].range });
+    else need.push({ name, tremorOnly: !!result.tremorOnly });
+    if (litNow?.name) lit.push({ name, item: litNow.name });
+    for (const o of result.options) {
+      if (!counts(o.blocked)) continue;
+      if (o.kind === "light-item") carried.push({ name, item: o.name, kind: o.kind, quantity: Number(items.find(i => i.id === o.itemId)?.quantity ?? 1) || 1 });
+      else if ((o.kind === "cast" || o.kind === "scroll") && !o.sense) carried.push({ name, item: o.name, kind: o.kind, quantity: 1 });
+    }
+  }
+  return { see, need, carried, lit };
+}
+
 /** A short stable key for a result, used to avoid posting the same prompt twice. */
 export function signature(result) {
   return JSON.stringify([result.needsPrompt, result.options.map(o => [o.kind, o.itemId, o.blocked])]);

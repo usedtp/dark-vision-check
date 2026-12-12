@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.0
+- Party summary: when the GM opens or activates a dark scene, the report starts with who can see in the dark, who needs light, the light the party carries (torches and lamps with their count, light spells, scrolls) and what is lit now. It is posted even when nothing is wrong. New setting "Party summary when a scene is dark", on by default.
+- Self-test: a new "summary" step reads the summary from the test dwarf and human.
+
 ## 1.6.0
 - Self-test: a new "fixtures" step saves the test human's and dwarf's real Foundry and dnd5e data (actor, species, items, spells, token, and what the module read from them) to Data/usedtp-logs/dark-vision-check/fixtures.json. Copied into the repo, it lets the Node tests check the module against real dnd5e data instead of guessed shapes. The step leaves the test actors as it found them: the goggles go back off and the spells it added are removed.
 

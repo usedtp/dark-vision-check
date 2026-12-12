@@ -21,6 +21,7 @@ Manifest URL: `https://github.com/usedtp/dark-vision-check/releases/latest/downl
   - Light a Torch, Lamp, Lantern, Candle or glowing magic item. The token sheds the rule radius.
   - Cast a light spell or Darkvision. The system runs the spell and spends the slot. A leveled spell is blocked when no slot of its level or higher is left.
   - Read a Spell Scroll of one of those spells.
+- **Party summary:** when the GM opens or activates a dark scene, the report starts with who can see in the dark (and by what sense), who needs light, the light the party carries (torches and lamps with their count, light spells, scrolls) and what is lit now. It is posted even when nothing is wrong, once per scene opening. The party is the player-owned tokens the check covers. A scene is dark when its darkness is above the daylight setting and Global Illumination is off or does not reach that darkness.
 - **GM report card:** one line per token (what it sees by, lit or dark here, status), each problem, and buttons: Fix, Fix all, Override, Remove override, Everyone sees on this scene, Check again.
 - The card closes itself once the token can see.
 - Automatic checks skip scenes in the "usedtp self-test" folder.
@@ -123,6 +124,7 @@ The dnd5e 6.1.0 Darkvision spell ships with an effect that gives 120 ft. The 202
 |---|---|---|
 | Tokens to check | Player characters plus anything a player owns | PCs only / plus owned / every token |
 | Check when a scene goes dark | on | |
+| Party summary when a scene is dark | on | |
 | Check when a token moves | on | |
 | Daylight at or below darkness | 0.25 | 0 to 1 |
 | When a character is set up wrong | Fix it and report what changed | fix / report with a Fix button / report only |
@@ -140,7 +142,7 @@ The dnd5e 6.1.0 Darkvision spell ships with an effect that gives 120 ft. The 202
 
 ## Logs and self-test
 - Errors, warnings and actions go to `Data/usedtp-logs/dark-vision-check/` through usedtp Logger.
-- On the first load of each new version, usedtp Logger runs a self-test in a hidden pitch-dark scene: a test human cannot see and is offered a torch, the same human at darkness 0 can see with no prompt, the prompt card is posted, the torch lights the token (20 / 40) and the card closes, the torch goes out, Goggles of Night give Darkvision 60, the DM override works and clears, a test dwarf has 120 ft with no problems, and a wrong sheet value and switched-off token vision are found and fixed. Last, it saves the test actors' real data to Data/usedtp-logs/dark-vision-check/fixtures.json for the module's own tests. The GM gets a whispered result.
+- On the first load of each new version, usedtp Logger runs a self-test in a hidden pitch-dark scene: a test human cannot see and is offered a torch, the same human at darkness 0 can see with no prompt, the prompt card is posted, the torch lights the token (20 / 40) and the card closes, the torch goes out, Goggles of Night give Darkvision 60, the DM override works and clears, a test dwarf has 120 ft with no problems, and a wrong sheet value and switched-off token vision are found and fixed, and the party summary reads the dwarf as seeing and the human as needing light with a torch. Last, it saves the test actors' real data to Data/usedtp-logs/dark-vision-check/fixtures.json for the module's own tests. The GM gets a whispered result.
 
 ## API
 `game.modules.get("dark-vision-check").api`: `check(scene)`, `evaluate(token)`, `checkToken(token)`, `override(token, { mode, range })`, `clearOverride(token)`, `sceneOverride(on)`, `light(token, option)`, `extinguish(token)`, `fix(token, fix)`, `report(category)`.

@@ -10,7 +10,7 @@ import { installWorld, Actor, Scene, TokenDocument } from "usedtp-logger/test-ki
 export const MODULE_ID = "dark-vision-check";
 
 const DEFAULTS = {
-  daylightBelow: 0.25, scope: "all", fixMode: "auto", lightUpkeep: false, overrideMode: "range",
+  daylightBelow: 0.25, scope: "all", fixMode: "auto", darkSummary: true, lightUpkeep: false, overrideMode: "range",
   overrideRange: 60, tremorCounts: false, notifyPlayers: true, autoScene: true, autoMove: true
 };
 
