@@ -140,7 +140,7 @@ The dnd5e 6.1.0 Darkvision spell ships with an effect that gives 120 ft. The 202
 
 ## Logs and self-test
 - Errors, warnings and actions go to `Data/usedtp-logs/dark-vision-check/` through usedtp Logger.
-- On the first load of each new version, usedtp Logger runs a self-test in a hidden pitch-dark scene: a test human cannot see and is offered a torch, the same human at darkness 0 can see with no prompt, the prompt card is posted, the torch lights the token (20 / 40) and the card closes, the torch goes out, Goggles of Night give Darkvision 60, the DM override works and clears, a test dwarf has 120 ft with no problems, and a wrong sheet value and switched-off token vision are found and fixed. The GM gets a whispered result.
+- On the first load of each new version, usedtp Logger runs a self-test in a hidden pitch-dark scene: a test human cannot see and is offered a torch, the same human at darkness 0 can see with no prompt, the prompt card is posted, the torch lights the token (20 / 40) and the card closes, the torch goes out, Goggles of Night give Darkvision 60, the DM override works and clears, a test dwarf has 120 ft with no problems, and a wrong sheet value and switched-off token vision are found and fixed. Last, it saves the test actors' real data to Data/usedtp-logs/dark-vision-check/fixtures.json for the module's own tests. The GM gets a whispered result.
 
 ## API
 `game.modules.get("dark-vision-check").api`: `check(scene)`, `evaluate(token)`, `checkToken(token)`, `override(token, { mode, range })`, `clearOverride(token)`, `sceneOverride(on)`, `light(token, option)`, `extinguish(token)`, `fix(token, fix)`, `report(category)`.

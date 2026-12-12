@@ -8,7 +8,7 @@ Foundry VTT v14 module for dnd5e 6.x: checks every token can see in the dark by 
 - `check.mjs`: runs checks (GM only), hook triggers, card button handlers. `actions.mjs`: fixes, lights, override.
 - `cards.mjs`: prompt and report cards; only GM-made cards get working buttons.
 - `copy.mjs`: dry-run handover (only one copy of the module acts). `diag.mjs`: usedtp Logger template, never edit.
-- `selftest.mjs`: live self-test, run by usedtp Logger in the GM's browser.
+- `selftest.mjs`: live self-test, run by usedtp Logger in the GM's browser. `fixtures.mjs`: its last step saves real dnd5e data to Data/usedtp-logs/dark-vision-check/fixtures.json; copy that file to tests/fixtures/dark-vision-check.json and tests/fixtures.test.mjs checks the module reads it as Foundry did.
 
 ## Tests
 - Before writing or changing a test, read the usedtp testing guide: /mnt/project-files/foundry-testing/TESTING-GUIDE.md (Claude Doc: https://claude.ai/artifact/TJCWSHSujXQnfueRP3ZG67, section "Testing guide").

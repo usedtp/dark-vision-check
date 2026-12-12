@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.6.0
+- Self-test: a new "fixtures" step saves the test human's and dwarf's real Foundry and dnd5e data (actor, species, items, spells, token, and what the module read from them) to Data/usedtp-logs/dark-vision-check/fixtures.json. Copied into the repo, it lets the Node tests check the module against real dnd5e data instead of guessed shapes. The step leaves the test actors as it found them: the goggles go back off and the spells it added are removed.
+
 ## 1.5.1
 - Auto-fix no longer turns on dnd5e's sense-to-vision sync by itself. It changes a world setting, so the report gives it a Fix button, and Fix all sets it once however many tokens need it.
 - Auto-fix works through tokens one at a time.

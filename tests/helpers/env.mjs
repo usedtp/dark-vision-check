@@ -90,6 +90,27 @@ export function setup(o = {}) {
     return token;
   };
 
+  /**
+   * A token and actor built from one captured entry of a fixtures file (scripts/fixtures.mjs captureToken), on its
+   * own scene. Stored data comes from the capture; data dnd5e works out (senses, spell slots, species, prepared
+   * spells, suppressed effects) is laid on top, as dnd5e would have.
+   */
+  env.fromFixture = ({ actor: { source, derived }, token: tok }) => {
+    const items = (source.items ?? []).map(i => {
+      const d = derived.items?.[i._id] ?? {};
+      return { ...i, system: { ...i.system, ...d.system }, effects: (i.effects ?? []).map(e => ({ ...e, isSuppressed: !!d.suppressed?.[e._id] })) };
+    });
+    const system = foundry.utils.deepClone(source.system);
+    system.attributes = { ...system.attributes, senses: derived.senses, attunement: derived.attunement };
+    if (derived.spells) system.spells = derived.spells;
+    const actor = env.actor({ name: source.name, type: source.type, items, effects: source.effects ?? [], flags: source.flags ?? {}, system });
+    Object.defineProperty(actor, "_source", { value: foundry.utils.deepClone(source), writable: true, enumerable: false, configurable: true });
+    if (derived.raceId) actor.system.details = { ...actor.system.details, race: actor.items.get(derived.raceId) ?? derived.raceId };
+    const token = kitToken(env.scene(), actor, foundry.utils.deepClone(tok));
+    keep(token);
+    return token;
+  };
+
   /** A chat card made through ChatMessage.create by a user (default the GM), so its hooks fire as in Foundry. */
   env.card = async (data, by = "gm") => {
     const me = game.user.id;
