@@ -42,3 +42,9 @@ One line each: what happens, what to do, date, how checked. Shared usedtp facts 
 - Bug: every token flag change (any module) and every actor, item and effect change scanned the whole chat log for prompts, wrapped in log().guard. Source: review DV-6. Fix: a tokenUuid -> message id index kept by postPrompt and the chat hooks; hot hooks return before anything else when no prompt is open; triggers use plain try/catch.
 - Test kit: the helper's env.message now fires createChatMessage and deleteChatMessage like Foundry, so code that keeps an index sees cards made in tests.
 - README still said usedtp Logger 1.1.2 after 1.4.0 raised the minimum to 1.9.0. Check the README requirement line whenever module.json's minimum changes.
+
+## Fixtures (1.6.0)
+- The self-test's last feature, "fixtures", saves Data/usedtp-logs/dark-vision-check/fixtures.json: per token the actor's stored data, the data dnd5e works out (senses, attunement, spell slots, species, item fields like prepared and canPrepare, suppressed effects), the token's sight, light and detection modes, and the live snapshot. Copy it to tests/fixtures/dark-vision-check.json; tests/fixtures.test.mjs rebuilds each token with `env.fromFixture` and checks snapshot.mjs reads it as it did in Foundry. Until the file is there those tests are skipped. (2026-12-12)
+- JSON has no Infinity, and an unlimited sight or detection range is Infinity: fixtures.mjs writes it as the string "Infinity" and `readInfinity` turns it back. (2026-12-12)
+- KIT-GAP: the kit's `toObject()` returns live data, not the stored `_source` Foundry returns, so in Node a capture's stored senses equal the live ones; the round-trip test sets both alike. (2026-12-12)
+- Still live-only (no fixture can stand in): the light and darkness tests at a spot (canvas.effects), the Darkness spell's darkness source, and dnd5e's sense-to-vision sync. (2026-12-12)

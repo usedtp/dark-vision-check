@@ -4,12 +4,14 @@ import { doOption, extinguish, setOverride, clearOverride, applyFix } from "./ac
 import { findPrompt, trusted } from "./cards.mjs";
 import { startDryRun } from "./copy.mjs";
 import { api as branchApi } from "./api.mjs";
+import { fixtureData, saveFixtures } from "./fixtures.mjs";
+import { log } from "./diag.mjs";
 
 /*
  * Live self-test, run by usedtp Logger in the GM's browser once per module version.
  * On a pitch-dark scene: a test human cannot see, lights a torch, puts on Goggles of Night, gets a DM override.
  * A test dwarf has 120 ft from its species, and a wrong value on the sheet is found and fixed.
- * Features (run one with the dry run's `only`): dark, card, torch, goggles, override, tremorsense, fixes.
+ * Features (run one with the dry run's `only`): dark, card, torch, goggles, override, tremorsense, fixes, fixtures.
  * Every feature starts from the human in the dark with nothing lit, and leaves it that way.
  */
 
@@ -167,6 +169,25 @@ export async function suite(t) {
       t.ok(p?.fix, "problem found with a fix");
       await applyFix(dwarfTok, p.fix);
       t.ok(dwarfTok.sight.enabled, "vision back on");
+    });
+  });
+
+  await t.feature("fixtures", async () => {
+    await t.step("real actor, item, spell and token data is saved for the Node tests", async () => {
+      const spells = game.packs.get("dnd5e.spells24") ? await t.items(human, "dnd5e.spells24", ["Light", "Darkvision"]) : [];
+      await goggles.update({ "system.equipped": true });   // an item effect that gives a sense, live
+      try {
+        await t.waitFor(() => darkvision(human) === 60, { message: "Darkvision 60 from the goggles" });
+        const data = fixtureData({ human: humanTok, dwarf: dwarfTok }, { spellsPack: spells.length > 0 });
+        t.equal(data.tokens.dwarf.snapshot.species?.darkvision, 120, "dwarf species Darkvision captured");
+        t.equal(data.tokens.human.snapshot.senses.darkvision, 60, "human goggles Darkvision captured");
+        const path = await saveFixtures(data);
+        log().info("fixtures saved", { path, foundry: data.foundry, system: data.system.version });
+      } finally {
+        await goggles.update({ "system.equipped": false });
+        for (const s of spells) await s.delete();
+        await t.waitFor(() => darkvision(human) === 0, { message: "goggles off again" });
+      }
     });
   });
 
