@@ -54,3 +54,10 @@ One line each: what happens, what to do, date, how checked. Shared usedtp facts 
 - Test trap: card text goes through escapeHTML, so i18n data in a test card reads `&quot;qty&quot;:2`, not `"qty":2`. Match the escaped form. (2026-12-12, summary test failed until fixed)
 - Test trap: a token with no senses on a dark scene needs a prompt, and a prompt alone posts a report. To test "no report", give the token Darkvision and a matching sight range, and make it an NPC so "no species" is not a problem. (2026-12-12, summary test failed until fixed)
 - Self-test actors have no player owner, so the live summary step calls `partySummary` on real check results instead of reading the report card. (2026-12-12)
+
+## Dropped light (1.8.0)
+- Rule: SRD 5.2 Unconscious says "you drop whatever you're holding" and the condition gives Incapacitated and Prone. Read from a wiki copy of SRD 5.2 p.191 (new.dnd-wiki.org, Prone (5e24)), not the official PDF. (2026-12-12)
+- Foundry stores ActiveEffect `statuses` as a Set; the test kit stores an array. Read it with `new Set(effect.statuses).has("unconscious")` so both work. (2026-12-12, tests/drop.test.mjs)
+- The kit has no `effect.active`; check `!effect.disabled && !effect.isSuppressed` instead. (2026-12-12, tests/drop.test.mjs)
+- An Unconscious token must not get the light prompt: syncPrompt closes it. Without that skip the prompt reopened the moment the light dropped. (2026-12-12, mutation check: 6 of 9 drop tests fail without the hook and skip)
+- Live only: whether dnd5e 6.x applies Unconscious at 0 HP by itself, and whether a v14 AmbientLight built from the token's light config looks the same. The self-test "drop" step checks the toggle path and the light radii. (2026-12-12, inferred until the live run)

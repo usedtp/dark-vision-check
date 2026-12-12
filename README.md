@@ -77,6 +77,13 @@ A species not in this table is checked against its own item.
 - A spell's light goes out when its duration ends (in game time): Light and Daylight 1 hour, Produce Flame and Flame Blade 10 minutes, Dancing Lights 1 minute. Continual Flame lasts until dispelled. This happens whether Light Upkeep is on or off.
 - Not checked: Continual Flame's 50 GP of ruby dust.
 
+**Unconscious (SRD 5.2 condition)**
+- An Unconscious creature drops whatever it is holding. When a token gets the Unconscious condition while a torch, lamp, lantern, candle or Gem of Brightness this module lit is on it, the light becomes a scene light on the token's square, still lit, and the token's own light goes out.
+- A card goes to the GM (and the player when "Send the prompt to the player" is on). Its GM buttons: Give it back (only once the creature is no longer Unconscious and holds no other light) and Put it out.
+- Spell light stays on the token: a spell's light is not a held item.
+- With Light Upkeep on, a dropped light that uses fuel still burns out on time, and the light on the ground goes out.
+- Only lights this module lit are dropped. A light set on the token by hand is left alone.
+
 **Magical Darkness (2024 PHB, Darkness spell)**
 - A token standing in a darkness source (the Darkness spell, or a darkness light the GM placed) is in magical Darkness.
 - Darkvision does not see there, and a torch, lamp, lantern or candle does not light it. Blindsight and Truesight still work; so does a magic item's or a spell's light.
@@ -129,6 +136,7 @@ The dnd5e 6.1.0 Darkvision spell ships with an effect that gives 120 ft. The 202
 | Daylight at or below darkness | 0.25 | 0 to 1 |
 | When a character is set up wrong | Fix it and report what changed | fix / report with a Fix button / report only |
 | Light sources use fuel and burn out | off | |
+| Unconscious creatures drop their light | on | |
 | DM override gives | One token: Darkvision out to the range | range / whole scene sight for one token / everyone on the scene |
 | DM override range | 60 ft | |
 | Tremorsense counts as able to see | off | |
@@ -142,7 +150,7 @@ The dnd5e 6.1.0 Darkvision spell ships with an effect that gives 120 ft. The 202
 
 ## Logs and self-test
 - Errors, warnings and actions go to `Data/usedtp-logs/dark-vision-check/` through usedtp Logger.
-- On the first load of each new version, usedtp Logger runs a self-test in a hidden pitch-dark scene: a test human cannot see and is offered a torch, the same human at darkness 0 can see with no prompt, the prompt card is posted, the torch lights the token (20 / 40) and the card closes, the torch goes out, Goggles of Night give Darkvision 60, the DM override works and clears, a test dwarf has 120 ft with no problems, and a wrong sheet value and switched-off token vision are found and fixed, and the party summary reads the dwarf as seeing and the human as needing light with a torch. Last, it saves the test actors' real data to Data/usedtp-logs/dark-vision-check/fixtures.json for the module's own tests. The GM gets a whispered result.
+- On the first load of each new version, usedtp Logger runs a self-test in a hidden pitch-dark scene: a test human cannot see and is offered a torch, the same human at darkness 0 can see with no prompt, the prompt card is posted, the torch lights the token (20 / 40) and the card closes, the torch goes out, an Unconscious human drops a lit torch on its square and gets it back once awake, Goggles of Night give Darkvision 60, the DM override works and clears, a test dwarf has 120 ft with no problems, and a wrong sheet value and switched-off token vision are found and fixed, and the party summary reads the dwarf as seeing and the human as needing light with a torch. Last, it saves the test actors' real data to Data/usedtp-logs/dark-vision-check/fixtures.json for the module's own tests. The GM gets a whispered result.
 
 ## API
 `game.modules.get("dark-vision-check").api`: `check(scene)`, `evaluate(token)`, `checkToken(token)`, `override(token, { mode, range })`, `clearOverride(token)`, `sceneOverride(on)`, `light(token, option)`, `extinguish(token)`, `fix(token, fix)`, `report(category)`.

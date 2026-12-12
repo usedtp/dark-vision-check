@@ -6,6 +6,7 @@ import { startDryRun } from "./copy.mjs";
 import { api as branchApi } from "./api.mjs";
 import { fixtureData, saveFixtures } from "./fixtures.mjs";
 import { partySummary } from "./rules.mjs";
+import { giveBack, droppedFlag, isUnconscious } from "./drop.mjs";
 import { sceneDark, snapshot } from "./snapshot.mjs";
 import { log } from "./diag.mjs";
 
@@ -13,7 +14,7 @@ import { log } from "./diag.mjs";
  * Live self-test, run by usedtp Logger in the GM's browser once per module version.
  * On a pitch-dark scene: a test human cannot see, lights a torch, puts on Goggles of Night, gets a DM override.
  * A test dwarf has 120 ft from its species, and a wrong value on the sheet is found and fixed.
- * Features (run one with the dry run's `only`): dark, card, torch, goggles, override, tremorsense, fixes, summary, fixtures.
+ * Features (run one with the dry run's `only`): dark, card, torch, drop, goggles, override, tremorsense, fixes, summary, fixtures.
  * Every feature starts from the human in the dark with nothing lit, and leaves it that way.
  */
 
@@ -104,6 +105,32 @@ export async function suite(t) {
       await extinguish(humanTok);
       await t.waitFor(() => !humanTok.light.dim && !humanTok.light.bright, { message: "token light off" });
       await t.waitFor(() => verdict(humanTok).needsPrompt, { message: "dark again" });
+    });
+  });
+
+  await t.feature("drop", async () => {
+    await t.step("an Unconscious human drops the lit torch on its square, and gets it back once awake", async () => {
+      const scene = humanTok.parent;
+      const droppedLight = () => scene.lights.find(l => droppedFlag(l)?.tokenUuid === humanTok.uuid);
+      await doOption(humanTok, option(humanTok, "light-item", torch.id));
+      await t.waitFor(() => humanTok.light.bright === 20, { message: "torch lit" });
+      await human.toggleStatusEffect("unconscious", { active: true });
+      try {
+        await t.waitFor(() => isUnconscious(human), { message: "dnd5e Unconscious effect on the actor" });
+        const light = await t.waitFor(() => droppedLight(), { timeout: 15000, message: "scene light made where the human fell" });
+        t.equal(light.config.bright, 20, "dropped torch bright 20");
+        t.equal(light.config.dim, 40, "dropped torch dim 40");
+        await t.waitFor(() => !humanTok.light.bright && !humanTok.light.dim, { message: "token light off" });
+        t.equal((await giveBack(light)).reason, "unconscious", "cannot take it back while Unconscious");
+      } finally {
+        await human.toggleStatusEffect("unconscious", { active: false });
+      }
+      await t.waitFor(() => !isUnconscious(human), { message: "awake" });
+      const out = await giveBack(droppedLight());
+      t.ok(out.ok, `given back (${out.reason ?? "ok"})`);
+      await t.waitFor(() => humanTok.light.bright === 20 && !droppedLight(), { message: "torch back in hand, none on the ground" });
+      await extinguish(humanTok);
+      await t.waitFor(() => !humanTok.light.bright && !humanTok.light.dim, { message: "token light off" });
     });
   });
 

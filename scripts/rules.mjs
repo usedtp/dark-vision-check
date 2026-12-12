@@ -24,17 +24,19 @@ export const DARKVISION_SPELL_RANGE = 150;
  * Things that shed light. bright = Bright Light radius, extra = Dim Light beyond it.
  * fuel: "self" (one is used up), "oil" (one flask of Oil), null (no upkeep). burn = seconds of light.
  * magic: a magic item's light. The Darkness spell stops nonmagical light only.
+ * held: carried in hand and keeps burning when dropped, so an Unconscious bearer drops it lit (PHB Unconscious).
+ *   Not held here: the Driftglobe floats, and a glowing weapon's light depends on the weapon, so those stay put.
  * words must all appear in the item's name or identifier; none of `not` may.
  */
 export const LIGHT_ITEMS = [
-  { key: "lantern-of-revealing", magic: true, words: ["lantern", "revealing"], bright: 30, extra: 30, fuel: "oil", burn: 21600, src: "DMG" },
-  { key: "lantern-hooded", words: ["lantern", "hooded"], bright: 30, extra: 30, fuel: "oil", burn: 21600, src: "PHB" },
-  { key: "lantern-bullseye", words: ["lantern", "bullseye"], bright: 60, extra: 60, angle: 53, fuel: "oil", burn: 21600, src: "PHB" },
-  { key: "lamp", words: ["lamp"], bright: 15, extra: 30, fuel: "oil", burn: 21600, src: "PHB" },
-  { key: "torch", words: ["torch"], bright: 20, extra: 20, fuel: "self", burn: 3600, src: "PHB" },
-  { key: "candle", words: ["candle"], not: ["invocation"], bright: 5, extra: 5, fuel: "self", burn: 3600, src: "PHB" },
+  { key: "lantern-of-revealing", magic: true, held: true, words: ["lantern", "revealing"], bright: 30, extra: 30, fuel: "oil", burn: 21600, src: "DMG" },
+  { key: "lantern-hooded", held: true, words: ["lantern", "hooded"], bright: 30, extra: 30, fuel: "oil", burn: 21600, src: "PHB" },
+  { key: "lantern-bullseye", held: true, words: ["lantern", "bullseye"], bright: 60, extra: 60, angle: 53, fuel: "oil", burn: 21600, src: "PHB" },
+  { key: "lamp", held: true, words: ["lamp"], bright: 15, extra: 30, fuel: "oil", burn: 21600, src: "PHB" },
+  { key: "torch", held: true, words: ["torch"], bright: 20, extra: 20, fuel: "self", burn: 3600, src: "PHB" },
+  { key: "candle", held: true, words: ["candle"], not: ["invocation"], bright: 5, extra: 5, fuel: "self", burn: 3600, src: "PHB" },
   { key: "driftglobe", magic: true, words: ["driftglobe"], bright: 20, extra: 20, fuel: null, src: "DMG" },
-  { key: "gem-of-brightness", magic: true, words: ["gem", "brightness"], bright: 30, extra: 30, fuel: null, src: "DMG" },
+  { key: "gem-of-brightness", magic: true, held: true, words: ["gem", "brightness"], bright: 30, extra: 30, fuel: null, src: "DMG" },
   { key: "flame-tongue", magic: true, words: ["flame", "tongue"], bright: 40, extra: 40, fuel: null, attune: true, src: "DMG" },
   { key: "sun-blade", magic: true, words: ["sun", "blade"], bright: 15, extra: 15, fuel: null, attune: true, src: "DMG" },
   { key: "moon-touched", magic: true, words: ["moon", "touched"], bright: 15, extra: 15, fuel: null, src: "DMG" },
@@ -301,6 +303,15 @@ export function partySummary(entries) {
     }
   }
   return { see, need, carried, lit };
+}
+
+/**
+ * PHB Unconscious: "you drop whatever you're holding". Does a module light on a token (its `lit` flag) fall to the
+ * ground: a held light item (torch, candle, lamp, lantern, Gem of Brightness), never a spell's light.
+ */
+export function dropsWhenUnconscious(lit) {
+  if (!lit || lit.spell) return false;
+  return !!LIGHT_ITEMS.find(l => l.key === lit.key)?.held;
 }
 
 /** A short stable key for a result, used to avoid posting the same prompt twice. */

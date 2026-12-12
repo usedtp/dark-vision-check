@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.0
+- Unconscious creatures drop their light (SRD 5.2: an Unconscious creature drops whatever it is holding). A lit torch, lamp, lantern, candle or Gem of Brightness becomes a scene light on the token's square, still lit, and the token's light goes out. The GM's card has Give it back (once the creature is no longer Unconscious) and Put it out. With Light Upkeep on, the light on the ground still burns out. New setting "Unconscious creatures drop their light", on by default.
+- An Unconscious token is not prompted for light.
+- Self-test: a new "drop" step knocks the test human out with a lit torch and gives it back.
+
 ## 1.7.0
 - Party summary: when the GM opens or activates a dark scene, the report starts with who can see in the dark, who needs light, the light the party carries (torches and lamps with their count, light spells, scrolls) and what is lit now. It is posted even when nothing is wrong. New setting "Party summary when a scene is dark", on by default.
 - Self-test: a new "summary" step reads the summary from the test dwarf and human.

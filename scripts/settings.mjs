@@ -16,6 +16,7 @@ export function registerSettings() {
   reg("daylightBelow", { type: Number, default: 0.25, range: { min: 0, max: 1, step: 0.05 } });
   reg("fixMode", { type: String, default: "auto", choices: choices("fixMode", ["auto", "button", "report"]) });
   reg("lightUpkeep", { type: Boolean, default: false });
+  reg("dropLights", { type: Boolean, default: true });
   reg("overrideMode", { type: String, default: "range", choices: choices("overrideMode", ["range", "full", "scene"]) });
   reg("overrideRange", { type: Number, default: 60 });
   reg("tremorCounts", { type: Boolean, default: false });
