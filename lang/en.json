@@ -125,6 +125,7 @@
       "species-item-wrong": "{species} item gives Darkvision {has} ft. The 2024 PHB says {want} ft.",
       "actor-below-species": "Sheet shows Darkvision {has} ft. {species} should have {want} ft.",
       "item-no-effect": "{item} has no effect that grants its sense.",
+      "item-effect-short": "{item} does not give all its senses by the 2024 rules: missing {senses}.",
       "spell-effect-low": "Darkvision spell effect gives {has} ft. The 2024 PHB says {want} ft.",
       "sync-off": "The dnd5e setting that copies senses to tokens is off.",
       "sight-disabled": "Token vision is switched off.",

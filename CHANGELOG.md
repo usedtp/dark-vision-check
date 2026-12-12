@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.1
+- 2024 rules fix: Robe of Eyes now gives Darkvision and Truesight, both 120 feet, as in the 2024 Dungeon Master's Guide. The module had the 2014 robe (Darkvision and seeing Invisible creatures only), so a token wearing it was not given Truesight and could be wrongly prompted for light in magical Darkness.
+- New check: a sight item whose effects give only some of its senses (for example a Robe of Eyes made for the 2014 rules, with no Truesight) is reported, and the fix adds the missing senses.
+- Live self-test: the Devil's Sight step now takes the invocation from dnd5e's 2024 compendiums only. Before, it searched every compendium and could pick the 2014 one. New step "robe" puts dnd5e's 2024 Robe of Eyes on a test human, applies the check's fix if the item lacks a sense, and checks the wearer ends with Darkvision and Truesight 120 feet.
+- Needs usedtp Logger 1.16.0 (its self-test kit finds 2024 content only).
+
 ## 1.9.0
 - New: casting dnd5e's own Darkness spell now makes magical Darkness for this module (2024 PHB: Darkvision can't see through it). dnd5e 6.1.2 makes only the spell's 15-foot area on the map; a token inside it with Darkvision alone is prompted for light, while Devil's Sight and the other exceptions still see. The module knows the spell by its identifier "darkness" (or the area's name if the spell was deleted) and never changes or removes the area. Casting, moving or ending it checks the scene again. Other spells' areas and hand-drawn areas are not Darkness.
 - Live self-test: new step "castdarkness" casts dnd5e's real Darkness spell over the test Dwarf, checks its Darkvision is blocked, removes the area and checks it sees again.
