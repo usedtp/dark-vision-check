@@ -5,7 +5,7 @@
 // runs its own hook handlers. setTimeout is faked for the whole file (env.tick moves it on), so a debounced check
 // never fires on its own between tests.
 import { mock } from "node:test";
-import { installWorld, Actor, Scene, TokenDocument } from "usedtp-logger/test-kit";
+import { installWorld } from "usedtp-logger/test-kit";
 
 export const MODULE_ID = "dark-vision-check";
 
@@ -13,13 +13,6 @@ const DEFAULTS = {
   daylightBelow: 0.25, scope: "all", fixMode: "auto", darkSummary: true, dropLights: true, lightUpkeep: false, overrideMode: "range",
   overrideRange: 60, tremorCounts: false, notifyPlayers: true, autoScene: true, autoMove: true
 };
-
-// KIT-GAP: Scene#isView, TokenDocument#isLinked and Actor#hasPlayerOwner are Foundry getters the kit lacks.
-Object.defineProperty(Scene.prototype, "isView", { get() { return globalThis.game.scenes.viewed === this; }, configurable: true });
-Object.defineProperty(TokenDocument.prototype, "isLinked", { get() { return !!this.actorLink; }, configurable: true });
-Object.defineProperty(Actor.prototype, "hasPlayerOwner", {
-  get() { return globalThis.game.users.contents.some(u => !u.isGM && this.testUserPermission(u, "OWNER")); }, configurable: true
-});
 
 let timersOn = false;
 
@@ -42,10 +35,8 @@ export function setup(o = {}) {
   /** Move the fake clock on and let the checks it starts finish. */
   env.tick = async ms => { mock.timers.tick(ms); await env.settle(); };
 
-  // KIT-GAP: game.users is not iterable in the kit; Foundry's collection is.
-  game.users[Symbol.iterator] = () => game.users.contents[Symbol.iterator]();
-  // KIT-GAP: game.time, and i18n.format that shows its data (the kit returns the key only).
-  game.time = { worldTime: 1000 };
+  game.time.worldTime = 1000;
+  // KIT-GAP: i18n.format that shows its data (the kit returns the key only).
   game.i18n.format = (k, d) => `${k} ${JSON.stringify(d)}`;
   // The logger decides which scenes are self-test sandboxes. Its real check looks at the folder; so does this one.
   UsedtpLogger.selfTest.isSandbox = doc => doc?.folder?.name === "usedtp self-test" || doc?.parent?.folder?.name === "usedtp self-test";
@@ -126,13 +117,7 @@ export function setup(o = {}) {
     const tested = [];
     const answer = (v, p) => (typeof v === "function" ? v(p) : v);
     const canvas = env.view(token.parent);
-    // KIT-GAP: placeable getCenterPoint and canvas.effects (light and darkness tests) are not in the kit.
-    const get = canvas.tokens.get;
-    canvas.tokens.get = tid => {
-      const p = get(tid);
-      if (p) p.getCenterPoint ??= at => ({ x: at.x + 50, y: at.y + 50 });
-      return p;
-    };
+    // KIT-GAP: canvas.effects (light and darkness tests) is not in the kit.
     canvas.effects = {
       getDarknessLevel: () => level,
       testInsideLight: p => { tested.push(p); return answer(light, p); },
