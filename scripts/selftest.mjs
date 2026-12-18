@@ -68,9 +68,8 @@ export async function suite(t) {
     });
 
     await t.step("automatic checks skip the self-test scene", async () => {
-      // Token and darkness changes above would have posted a card by now.
-      await new Promise(r => setTimeout(r, 1500));
-      t.equal(findPrompt(humanTok.uuid), null, "no automatic prompt card");
+      // Token and darkness changes above would post a card within this time.
+      await t.never(() => findPrompt(humanTok.uuid), "an automatic prompt card on the self-test scene");
     });
   });
 
