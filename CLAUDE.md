@@ -17,6 +17,7 @@ Foundry VTT v14 module for dnd5e 6.x: checks every token can see in the dark by 
 - Setup: `setup()` from tests/helpers/env.mjs, before importing scripts/. It is test kit v2 (`installWorld` from usedtp-logger/test-kit) plus this module's builders: `env.token({ items, senses, source, owners, scene })`, `env.card(data, userId)`, `env.onCanvas(token, { light, darkness })`, `env.offCanvas()`, `env.tick(ms)`. setTimeout is faked for the whole file.
 - Never mock `game`, `Hooks`, `canvas` or documents in a test file. A missing Foundry piece goes into the helper with a `KIT-GAP:` comment.
 - Anything only real Foundry or dnd5e knows (data shapes, the light test, the Darkness spell) is a live self-test step, not a mock.
+- Live self-test steps: write new ones with `t.check` (the list form: place, do, expect, never; usedtp-logger README, "Live steps: the list form"), copied from the closest passing step (`node node_modules/usedtp-logger/ci/live-steps.mjs --like "<words>"`). CI step livesteps refuses fixed waits (setTimeout, pause, sleep) in live step files and any rise above live-steps-baseline.json. A new kind of live fault is fixed in the kit, not with a note here.
 
 ## Rules for changes
 - Branch and PR; merge only after the "check / check" CI job passes. Every release keeps its tag, zip and manifest.

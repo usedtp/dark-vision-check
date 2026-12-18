@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.2
+- Live self-test only: the check that no prompt card appears on the self-test scene now watches the whole 1.5 seconds, instead of waiting a fixed time and looking once. Play is unchanged.
+- Needs usedtp Logger 1.17.0, whose test kit runs the self-test only once Foundry has loaded and its page is in view, keeps the screen on during the run, and can run each suite 3 times to find unsteady steps.
+
 ## 1.9.1
 - 2024 rules fix: Robe of Eyes now gives Darkvision and Truesight, both 120 feet, as in the 2024 Dungeon Master's Guide. The module had the 2014 robe (Darkvision and seeing Invisible creatures only), so a token wearing it was not given Truesight and could be wrongly prompted for light in magical Darkness.
 - New check: a sight item whose effects give only some of its senses (for example a Robe of Eyes made for the 2014 rules, with no Truesight) is reported, and the fix adds the missing senses.
