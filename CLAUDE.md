@@ -21,6 +21,7 @@ Foundry VTT v14 module for dnd5e 6.x: checks every token can see in the dark by 
 
 ## Rules for changes
 - CI also breaks your changed lines in scripts/ on purpose (9 in 10 must make a test fail, inside the check's usual time), and a CHANGELOG fix line needs a test that fails on the code before the fix and must end with `(why: <cause>)`, one of the causes in usedtp-logger ci/breakcheck.mjs `WHY`. Test fault counts in test-quality-baseline.json only go down (`node node_modules/usedtp-logger/ci/test-quality.mjs --write` after lowering one). The issue "Breaks no test caught (nightly)" lists breaks you must catch when you change those files.
+- New code that reads a token's position, picks the active GM, checks what a player can see, saves a file, whispers the GMs or looks up 2024 content uses `UsedtpLogger.doors` (usedtp-logger README, "Doors"). CI counts the raw uses left in scripts/ (test-quality-baseline.json, raw* kinds); they only go down.
 - Branch and PR; merge only after the "check / check" CI job passes. Every release keeps its tag, zip and manifest.
 - Module code changes: version in module.json and a `## x.y.z` CHANGELOG entry in the same PR. Test-only changes: no release.
 - No player character names anywhere (code, tests, docs, commits).
